@@ -30,6 +30,7 @@
   "updatedAt": "2026-11-24",
   "cover": "/images/projects/plv-site-monitor/cover.jpg",
   "coverAlt": "PLV Site Monitor 数据分析后台",
+  "preview": "generic",
   "overview": {
     "background": "PLV Site Monitor 是面向个人使用的网站访问统计与站点管理系统，首期以 Serverless 为主要部署方向。",
     "problem": "第三方统计依赖外部平台，个人站点难以同时掌握多个站点的访问数据与采集链路。",
