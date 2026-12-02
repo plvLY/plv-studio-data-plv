@@ -39,3 +39,15 @@
 - 新成员能按文档完成本地启动
 - 构建命令在干净环境中可执行
 - 部署失败时有明确的处理方式
+
+## PLV Studio 的本地检查
+
+当前框架仓库提供三个相互补充的命令：
+
+- `npm run check`：检查 Astro 模板与 TypeScript 类型
+- `npm run validate:data`：校验 JSON 契约、跨文件引用、工程正文及工程链接
+- `npm run build`：生成完整静态站点，验证所有页面能够预渲染
+
+数据校验和构建通过 `DATA_BASE` 读取指定数据源。本地整理内容时使用本机静态数据服务，避免把线上内容误当成本地修改结果。
+
+这些检查对应[测试与质量验证](/engineering/practices/testing-quality/)中的静态检查、契约校验和构建验证。

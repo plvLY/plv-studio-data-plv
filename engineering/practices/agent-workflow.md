@@ -24,7 +24,7 @@ Agent 适合承担边界清晰、可验证的执行任务。工作流设计的�
 
 高风险操作、结构性改动和对外发布，必须保留人工确认环节。
 
-### 上下文要新鲜
+### 上下文要保持最新
 
 优先让 Agent 读取当前真实状态，而不是依赖对话中的旧描述。
 
@@ -34,3 +34,7 @@ Agent 适合承担边界清晰、可验证的执行任务。工作流设计的�
 - 一次授予过大的改动范围
 - 跳过验证直接接受结果
 - 让 Agent 在缺少上下文时猜测约定
+
+## 与其他方法的关系
+
+任务目标与完成标准来自[需求拆解与规划](/engineering/practices/requirements-planning/)，执行结果进入[测试与质量验证](/engineering/practices/testing-quality/)。出现偏差时按[问题排查与优化](/engineering/practices/troubleshooting/)定位原因，而不是通过扩大 Agent 权限反复尝试。

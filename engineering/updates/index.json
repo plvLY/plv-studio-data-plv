@@ -2,6 +2,30 @@
   "schemaVersion": "1.0",
   "updates": [
     {
+      "id": "engineering-ui-followup-fixes",
+      "title": "工程模块交互与命名修正",
+      "summary": "新增回到顶部按钮，分类「工作流程」更名为「工程流程」，修正页头统计条的基线错位，分类标签改为数据驱动。",
+      "date": "2026-12-02",
+      "category": "workflows",
+      "href": "/engineering/"
+    },
+    {
+      "id": "engineering-ui-rationality-review",
+      "title": "工程模块完成 UI 合理性检查",
+      "summary": "统一分类口径为四个正文分类，合并三套列表视觉语言，流程区改为纵向时间线，详情页去除重复标题并补齐上下篇翻页。",
+      "date": "2026-12-02",
+      "category": "workflows",
+      "href": "/engineering/"
+    },
+    {
+      "id": "engineering-content-consistency",
+      "title": "整理工程内容与分类口径",
+      "summary": "统一六阶段与七状态表述，补齐文章关联和正文校验，修正首页分类口径并完善实践、规范与动态导航。",
+      "date": "2026-12-02",
+      "category": "workflows",
+      "href": "/engineering/"
+    },
+    {
       "id": "project-module-v2-1",
       "title": "项目模块完成 V2.1 优化",
       "summary": "项目数据改为目录式结构，状态改为七态，阶段改为六段并支持跳过与不适用，新增项目类型、核心功能、交付形态与关联工程。",
@@ -12,7 +36,7 @@
     {
       "id": "engineering-module-launch",
       "title": "工程模块上线",
-      "summary": "建立工作流程、开发流程、工程模型、实践方法与技术架构规范五类内容。",
+      "summary": "建立工作流程、工程模型、实践方法与技术架构规范四个正文分类，并为开发流程提供直达入口。",
       "date": "2026-11-27",
       "category": "workflows",
       "href": "/engineering/"

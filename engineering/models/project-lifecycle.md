@@ -1,6 +1,6 @@
 # 项目生命周期模型
 
-项目生命周期模型把项目从想法到稳定运行的过程抽象为六个阶段，用于统一判断项目当前所处的位置。
+项目生命周期模型把项目从需求到交付，以及可选的运行迭代过程抽象为六个阶段，用于统一记录项目当前所处的位置。
 
 ## 阶段
 
@@ -22,10 +22,17 @@
 | `completed` | 阶段目标达成，产出物已确认 |
 | `in_progress` | 阶段进行中，全项目至多一个 |
 | `pending` | 尚未开始 |
-| `skipped` | 有意跳过，不适用于本项目 |
-| `not_applicable` | 本项目不需要该阶段 |
+| `skipped` | 阶段原本适用，但本项目明确不执行，应保留跳过原因 |
+| `not_applicable` | 阶段对本项目不适用 |
 
-`applicable` 为 `false` 时状态只能是 `skipped` 或 `not_applicable`。
+`applicable` 为 `false` 时状态只能是 `skipped` 或 `not_applicable`。两者都不计入阶段进度，但语义不能混用：`skipped` 强调主动跳过，`not_applicable` 强调阶段本身不适用。
+
+阶段日期遵循以下约束：
+
+- `completed` 必须填写 `completedAt`
+- `in_progress` 必须填写 `startedAt`，全项目至多一个
+- `pending` 不能填写 `startedAt` 或 `completedAt`
+- 同时填写阶段起止日期时，`completedAt` 不能早于 `startedAt`
 
 ## 进度口径
 
@@ -44,9 +51,9 @@
 ## 边界说明
 
 - 阶段不等同于工期，小项目可以在同一天内跨越多个阶段
-- 不适用的阶段要显式标记为 `skipped` 或 `not_applicable`，不能留空
-- 归档不是失败，而是项目进入只读状态的正常选择
+- 明确跳过的阶段标记为 `skipped`，阶段本身不适用时标记为 `not_applicable`，均不能留空
+- 生命周期阶段与项目整体状态是两个维度；归档不是失败，而是项目停止维护后的正常选择，详见[项目状态模型](/engineering/models/project-status/)
 
 ## 与项目模块的关系
 
-项目模块记录每个项目的阶段状态与进度；本模型只定义阶段本身，不记录具体项目数据。
+项目模块记录每个项目的阶段状态与进度；本模型只定义阶段本身，不记录具体项目数据。实际工作的推进顺序与产出要求见[开发流程](/engineering/workflows/development-process/)。

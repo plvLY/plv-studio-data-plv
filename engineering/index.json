@@ -4,19 +4,11 @@
   "categories": [
     {
       "id": "workflows",
-      "name": "工作流程",
-      "nameEn": "Workflow",
-      "summary": "工作如何组织、规划与推进。",
+      "name": "工程流程",
+      "nameEn": "Engineering Workflows",
+      "summary": "工作流程管日常推进，开发流程管单个项目从需求到交付。",
       "href": "/engineering/workflows/",
       "order": 1
-    },
-    {
-      "id": "development-process",
-      "name": "开发流程",
-      "nameEn": "Development Process",
-      "summary": "项目如何从需求走向交付。",
-      "href": "/engineering/workflows/development-process/",
-      "order": 2
     },
     {
       "id": "models",
@@ -24,7 +16,7 @@
       "nameEn": "Engineering Models",
       "summary": "项目状态、阶段与交付模型。",
       "href": "/engineering/models/",
-      "order": 3
+      "order": 2
     },
     {
       "id": "practices",
@@ -32,7 +24,7 @@
       "nameEn": "Engineering Practices",
       "summary": "解决具体工程问题的方法。",
       "href": "/engineering/practices/",
-      "order": 4
+      "order": 3
     },
     {
       "id": "standards",
@@ -40,8 +32,7 @@
       "nameEn": "Technical Architecture & Standards",
       "summary": "系统架构、数据设计、API 约定与开发规范。",
       "href": "/engineering/standards/",
-      "order": 5,
-      "wide": true
+      "order": 4
     }
   ],
   "items": [
@@ -54,7 +45,8 @@
       "status": "published",
       "featured": true,
       "order": 1,
-      "updatedAt": "2026-11-27",
+      "updatedAt": "2026-12-02",
+      "scope": "作用于日常工作",
       "steps": [
         {
           "title": "目标与需求确认",
@@ -78,12 +70,13 @@
       "id": "development-process",
       "title": "开发流程",
       "category": "workflows",
-      "summary": "一个项目从需求分析到交付验收的完整构建过程。",
+      "summary": "用六个阶段组织项目从需求到交付，以及按需启用的运行迭代。",
       "path": "workflows/development-process.md",
       "status": "published",
       "featured": true,
       "order": 2,
-      "updatedAt": "2026-11-27",
+      "updatedAt": "2026-12-02",
+      "scope": "作用于单个项目",
       "steps": [
         {
           "title": "需求分析与定义",
@@ -115,36 +108,36 @@
       "id": "project-lifecycle",
       "title": "项目生命周期模型",
       "category": "models",
-      "summary": "定义项目从需求分析到运行迭代的六段阶段结构。",
+      "summary": "定义项目从需求分析到运行迭代的六个阶段及其状态与进度口径。",
       "path": "models/project-lifecycle.md",
       "status": "published",
       "featured": true,
       "order": 1,
-      "updatedAt": "2026-11-28",
+      "updatedAt": "2026-12-02",
       "highlights": ["需求分析", "方案设计", "开发实现", "测试验证", "交付验收", "运行与迭代"]
     },
     {
       "id": "project-status",
       "title": "项目状态模型",
       "category": "models",
-      "summary": "用统一状态描述项目当前处于哪个阶段，而不是凭感觉判断进度。",
+      "summary": "用七种整体状态描述项目进展与交付情况，并与六阶段生命周期模型区分。",
       "path": "models/project-status.md",
       "status": "published",
       "featured": true,
       "order": 2,
-      "updatedAt": "2026-11-28",
+      "updatedAt": "2026-12-02",
       "highlights": ["规划中", "开发中", "已交付", "持续迭代", "已归档"]
     },
     {
       "id": "delivery-form",
       "title": "交付形态模型",
       "category": "models",
-      "summary": "区分 Web 部署、本地软件、Agent 接口、软件包、源码等交付方式。",
+      "summary": "区分 Web 部署、本地软件、Agent / API 服务、软件包、源码等交付方式。",
       "path": "models/delivery-form.md",
       "status": "published",
       "featured": true,
       "order": 3,
-      "updatedAt": "2026-11-28",
+      "updatedAt": "2026-12-02",
       "highlights": ["Web 部署应用", "本地运行软件", "Agent / API 服务", "软件包", "源代码"]
     },
     {
@@ -156,7 +149,7 @@
       "status": "published",
       "featured": true,
       "order": 1,
-      "updatedAt": "2026-11-27"
+      "updatedAt": "2026-12-02"
     },
     {
       "id": "agent-workflow",
@@ -167,7 +160,7 @@
       "status": "published",
       "featured": true,
       "order": 2,
-      "updatedAt": "2026-11-27"
+      "updatedAt": "2026-12-02"
     },
     {
       "id": "testing-quality",
@@ -178,7 +171,7 @@
       "status": "published",
       "featured": true,
       "order": 3,
-      "updatedAt": "2026-11-27"
+      "updatedAt": "2026-12-02"
     },
     {
       "id": "troubleshooting",
@@ -189,7 +182,7 @@
       "status": "published",
       "featured": true,
       "order": 4,
-      "updatedAt": "2026-11-27"
+      "updatedAt": "2026-12-02"
     },
     {
       "id": "architecture-design",
@@ -200,7 +193,7 @@
       "status": "published",
       "featured": true,
       "order": 1,
-      "updatedAt": "2026-11-27"
+      "updatedAt": "2026-12-02"
     },
     {
       "id": "data-standards",
@@ -211,7 +204,7 @@
       "status": "published",
       "featured": true,
       "order": 2,
-      "updatedAt": "2026-11-27"
+      "updatedAt": "2026-12-02"
     },
     {
       "id": "api-standards",
@@ -222,7 +215,7 @@
       "status": "published",
       "featured": true,
       "order": 3,
-      "updatedAt": "2026-11-27"
+      "updatedAt": "2026-12-02"
     },
     {
       "id": "tooling",
@@ -233,7 +226,7 @@
       "status": "published",
       "featured": true,
       "order": 4,
-      "updatedAt": "2026-11-27"
+      "updatedAt": "2026-12-02"
     }
   ]
 }
