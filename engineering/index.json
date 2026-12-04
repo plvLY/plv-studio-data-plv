@@ -8,7 +8,8 @@
       "nameEn": "Engineering Workflows",
       "summary": "工作流程管日常推进，开发流程管单个项目从需求到交付。",
       "href": "/engineering/workflows/",
-      "order": 1
+      "order": 1,
+      "featuredLimit": 2
     },
     {
       "id": "models",
@@ -16,7 +17,8 @@
       "nameEn": "Engineering Models",
       "summary": "项目状态、阶段与交付模型。",
       "href": "/engineering/models/",
-      "order": 2
+      "order": 2,
+      "featuredLimit": 2
     },
     {
       "id": "practices",
@@ -24,7 +26,8 @@
       "nameEn": "Engineering Practices",
       "summary": "解决具体工程问题的方法。",
       "href": "/engineering/practices/",
-      "order": 3
+      "order": 3,
+      "featuredLimit": 2
     },
     {
       "id": "standards",
@@ -32,7 +35,8 @@
       "nameEn": "Technical Architecture & Standards",
       "summary": "系统架构、数据设计、API 约定与开发规范。",
       "href": "/engineering/standards/",
-      "order": 4
+      "order": 4,
+      "featuredLimit": 2
     }
   ],
   "items": [
@@ -43,9 +47,7 @@
       "summary": "从目标确认到复盘，工作室如何组织、拆解与推进日常工作。",
       "path": "workflows/work-process.md",
       "status": "published",
-      "featured": true,
       "order": 1,
-      "updatedAt": "2026-12-02",
       "scope": "作用于日常工作",
       "steps": [
         {
@@ -64,6 +66,16 @@
           "title": "成果检查与复盘",
           "summary": "对照验收标准检查结果，沉淀问题与可复用经验。"
         }
+      ],
+      "changes": [
+        {
+          "date": "2026-11-27",
+          "note": "首次发布，明确工作流程的四个推进环节。"
+        },
+        {
+          "date": "2026-12-02",
+          "note": "统一工作流程表述，与开发流程的六阶段口径对齐。"
+        }
       ]
     },
     {
@@ -73,9 +85,7 @@
       "summary": "用六个阶段组织项目从需求到交付，以及按需启用的运行迭代。",
       "path": "workflows/development-process.md",
       "status": "published",
-      "featured": true,
       "order": 2,
-      "updatedAt": "2026-12-02",
       "scope": "作用于单个项目",
       "steps": [
         {
@@ -102,6 +112,16 @@
           "title": "运行与迭代",
           "summary": "按项目实际需要启用，持续观察与改进。"
         }
+      ],
+      "changes": [
+        {
+          "date": "2026-11-27",
+          "note": "首次发布，明确项目从需求到交付的六个阶段。"
+        },
+        {
+          "date": "2026-12-02",
+          "note": "统一六阶段表述，补齐运行迭代阶段的启用条件。"
+        }
       ]
     },
     {
@@ -111,10 +131,25 @@
       "summary": "定义项目从需求分析到运行迭代的六个阶段及其状态与进度口径。",
       "path": "models/project-lifecycle.md",
       "status": "published",
-      "featured": true,
       "order": 1,
-      "updatedAt": "2026-12-02",
-      "highlights": ["需求分析", "方案设计", "开发实现", "测试验证", "交付验收", "运行与迭代"]
+      "highlights": [
+        "需求分析",
+        "方案设计",
+        "开发实现",
+        "测试验证",
+        "交付验收",
+        "运行与迭代"
+      ],
+      "changes": [
+        {
+          "date": "2026-11-27",
+          "note": "首次发布，定义项目从需求分析到运行迭代的六个阶段。"
+        },
+        {
+          "date": "2026-12-02",
+          "note": "统一阶段命名，与项目状态模型明确分工。"
+        }
+      ]
     },
     {
       "id": "project-status",
@@ -123,10 +158,24 @@
       "summary": "用七种整体状态描述项目进展与交付情况，并与六阶段生命周期模型区分。",
       "path": "models/project-status.md",
       "status": "published",
-      "featured": true,
       "order": 2,
-      "updatedAt": "2026-12-02",
-      "highlights": ["规划中", "开发中", "已交付", "持续迭代", "已归档"]
+      "highlights": [
+        "规划中",
+        "开发中",
+        "已交付",
+        "持续迭代",
+        "已归档"
+      ],
+      "changes": [
+        {
+          "date": "2026-11-27",
+          "note": "首次发布，定义七种项目整体状态。"
+        },
+        {
+          "date": "2026-12-02",
+          "note": "统一状态表述，并与生命周期模型的六个阶段区分。"
+        }
+      ]
     },
     {
       "id": "delivery-form",
@@ -135,10 +184,20 @@
       "summary": "区分 Web 部署、本地软件、Agent / API 服务、软件包、源码等交付方式。",
       "path": "models/delivery-form.md",
       "status": "published",
-      "featured": false,
       "order": 3,
-      "updatedAt": "2026-12-02",
-      "highlights": ["Web 部署应用", "本地运行软件", "Agent / API 服务", "软件包", "源代码"]
+      "highlights": [
+        "Web 部署应用",
+        "本地运行软件",
+        "Agent / API 服务",
+        "软件包",
+        "源代码"
+      ],
+      "changes": [
+        {
+          "date": "2026-11-28",
+          "note": "首次发布，区分 Web 部署、本地软件、Agent / API 服务、软件包与源码。"
+        }
+      ]
     },
     {
       "id": "requirements-planning",
@@ -147,9 +206,13 @@
       "summary": "把模糊想法拆成可执行、可验收的任务序列。",
       "path": "practices/requirements-planning.md",
       "status": "published",
-      "featured": true,
       "order": 1,
-      "updatedAt": "2026-12-02"
+      "changes": [
+        {
+          "date": "2026-11-28",
+          "note": "首次发布，明确把模糊想法拆成可验收任务序列的做法。"
+        }
+      ]
     },
     {
       "id": "agent-workflow",
@@ -158,9 +221,13 @@
       "summary": "让 Agent 在明确边界内执行任务，并保留人工检查点。",
       "path": "practices/agent-workflow.md",
       "status": "published",
-      "featured": true,
       "order": 2,
-      "updatedAt": "2026-12-02"
+      "changes": [
+        {
+          "date": "2026-11-28",
+          "note": "首次发布，明确 Agent 的执行边界与人工检查点。"
+        }
+      ]
     },
     {
       "id": "testing-quality",
@@ -169,9 +236,13 @@
       "summary": "以关键路径和边界条件为核心，建立最小但有效的验证闭环。",
       "path": "practices/testing-quality.md",
       "status": "published",
-      "featured": false,
       "order": 3,
-      "updatedAt": "2026-12-02"
+      "changes": [
+        {
+          "date": "2026-11-28",
+          "note": "首次发布，明确以关键路径与边界条件为核心的验证闭环。"
+        }
+      ]
     },
     {
       "id": "troubleshooting",
@@ -180,9 +251,13 @@
       "summary": "先复现、再定位、后修复，避免凭猜测改代码。",
       "path": "practices/troubleshooting.md",
       "status": "published",
-      "featured": false,
       "order": 4,
-      "updatedAt": "2026-12-02"
+      "changes": [
+        {
+          "date": "2026-11-28",
+          "note": "首次发布，明确先复现、再定位、后修复的排查顺序。"
+        }
+      ]
     },
     {
       "id": "architecture-design",
@@ -191,9 +266,13 @@
       "summary": "从边界、数据流与部署方式出发，确定系统的基本结构。",
       "path": "standards/architecture-design.md",
       "status": "published",
-      "featured": true,
       "order": 1,
-      "updatedAt": "2026-12-02"
+      "changes": [
+        {
+          "date": "2026-11-28",
+          "note": "首次发布，明确从边界、数据流与部署方式确定系统结构。"
+        }
+      ]
     },
     {
       "id": "data-standards",
@@ -202,9 +281,21 @@
       "summary": "用稳定契约约束数据结构，让内容增长不依赖页面改动。",
       "path": "standards/data-standards.md",
       "status": "published",
-      "featured": true,
       "order": 2,
-      "updatedAt": "2026-12-02"
+      "changes": [
+        {
+          "date": "2026-11-28",
+          "note": "首次发布，明确数据仓库与框架仓库的职责边界。"
+        },
+        {
+          "date": "2026-12-02",
+          "note": "补充校验要求，删除重复的章节表述。"
+        },
+        {
+          "date": "2026-12-04",
+          "note": "变更记录改由内容条目的 changes 承载，更新内容元数据表与维护流程说明。"
+        }
+      ]
     },
     {
       "id": "api-standards",
@@ -213,9 +304,13 @@
       "summary": "统一接口约定、命名方式与错误处理，降低协作成本。",
       "path": "standards/api-standards.md",
       "status": "published",
-      "featured": false,
       "order": 3,
-      "updatedAt": "2026-12-02"
+      "changes": [
+        {
+          "date": "2026-11-28",
+          "note": "首次发布，明确接口约定、命名方式与错误处理。"
+        }
+      ]
     },
     {
       "id": "tooling",
@@ -224,9 +319,13 @@
       "summary": "构建、校验、部署与监控构成项目运行的基础设施。",
       "path": "standards/tooling.md",
       "status": "published",
-      "featured": false,
       "order": 4,
-      "updatedAt": "2026-12-02"
+      "changes": [
+        {
+          "date": "2026-11-28",
+          "note": "首次发布，明确构建、校验、部署与监控的工具选择标准。"
+        }
+      ]
     }
   ]
 }
