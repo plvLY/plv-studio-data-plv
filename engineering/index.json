@@ -135,7 +135,7 @@
       "summary": "区分 Web 部署、本地软件、Agent / API 服务、软件包、源码等交付方式。",
       "path": "models/delivery-form.md",
       "status": "published",
-      "featured": true,
+      "featured": false,
       "order": 3,
       "updatedAt": "2026-12-02",
       "highlights": ["Web 部署应用", "本地运行软件", "Agent / API 服务", "软件包", "源代码"]
@@ -169,7 +169,7 @@
       "summary": "以关键路径和边界条件为核心，建立最小但有效的验证闭环。",
       "path": "practices/testing-quality.md",
       "status": "published",
-      "featured": true,
+      "featured": false,
       "order": 3,
       "updatedAt": "2026-12-02"
     },
@@ -180,7 +180,7 @@
       "summary": "先复现、再定位、后修复，避免凭猜测改代码。",
       "path": "practices/troubleshooting.md",
       "status": "published",
-      "featured": true,
+      "featured": false,
       "order": 4,
       "updatedAt": "2026-12-02"
     },
@@ -213,7 +213,7 @@
       "summary": "统一接口约定、命名方式与错误处理，降低协作成本。",
       "path": "standards/api-standards.md",
       "status": "published",
-      "featured": true,
+      "featured": false,
       "order": 3,
       "updatedAt": "2026-12-02"
     },
@@ -224,7 +224,7 @@
       "summary": "构建、校验、部署与监控构成项目运行的基础设施。",
       "path": "standards/tooling.md",
       "status": "published",
-      "featured": true,
+      "featured": false,
       "order": 4,
       "updatedAt": "2026-12-02"
     }

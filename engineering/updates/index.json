@@ -2,6 +2,14 @@
   "schemaVersion": "1.0",
   "updates": [
     {
+      "id": "engineering-homepage-featured-layout",
+      "title": "工程首页改为目录条与精选分区",
+      "summary": "分类网格收为一页目录条，四个分区各露两篇精选，全量内容交给分类页；首页预览改为跨分类取样。",
+      "date": "2026-12-02",
+      "category": "workflows",
+      "href": "/engineering/"
+    },
+    {
       "id": "engineering-ui-followup-fixes",
       "title": "工程模块交互与命名修正",
       "summary": "新增回到顶部按钮，分类「工作流程」更名为「工程流程」，修正页头统计条的基线错位，分类标签改为数据驱动。",
