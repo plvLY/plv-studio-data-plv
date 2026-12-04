@@ -6,7 +6,7 @@
       "id": "workflows",
       "name": "工程流程",
       "nameEn": "Engineering Workflows",
-      "summary": "工作流程管日常推进，开发流程管单个项目从需求到交付。",
+      "summary": "工作流程管日常推进，开发流程管单个项目交付。流程是检查清单，不是形式要求。",
       "href": "/engineering/workflows/",
       "order": 1,
       "featuredLimit": 2
@@ -15,7 +15,7 @@
       "id": "models",
       "name": "工程模型",
       "nameEn": "Engineering Models",
-      "summary": "项目状态、阶段与交付模型。",
+      "summary": "把工程实践中的状态、阶段和规则抽象为可复用模型，用于统一判断与沟通。",
       "href": "/engineering/models/",
       "order": 2,
       "featuredLimit": 2
@@ -24,7 +24,7 @@
       "id": "practices",
       "name": "实践方法",
       "nameEn": "Engineering Practices",
-      "summary": "解决具体工程问题的方法。",
+      "summary": "围绕需求、Agent 协作、质量验证和问题排查，沉淀可以重复执行的方法。",
       "href": "/engineering/practices/",
       "order": 3,
       "featuredLimit": 2
@@ -33,7 +33,7 @@
       "id": "standards",
       "name": "技术架构与规范",
       "nameEn": "Technical Architecture & Standards",
-      "summary": "系统架构、数据设计、API 约定与开发规范。",
+      "summary": "统一系统边界、数据契约、接口约定与工程工具，减少重复决策和隐式约定。",
       "href": "/engineering/standards/",
       "order": 4,
       "featuredLimit": 2
@@ -51,20 +51,16 @@
       "scope": "作用于日常工作",
       "steps": [
         {
-          "title": "目标与需求确认",
-          "summary": "先对齐要解决的问题和交付边界，再决定是否开始。"
+          "title": "目标与需求确认"
         },
         {
-          "title": "任务拆解与规划",
-          "summary": "把目标拆成可独立验收的小任务，明确顺序与依赖。"
+          "title": "任务拆解与规划"
         },
         {
-          "title": "执行与过程管理",
-          "summary": "按任务推进，过程记录与状态同步保持可追溯。"
+          "title": "执行与过程管理"
         },
         {
-          "title": "成果检查与复盘",
-          "summary": "对照验收标准检查结果，沉淀问题与可复用经验。"
+          "title": "成果检查与复盘"
         }
       ],
       "changes": [
@@ -89,28 +85,22 @@
       "scope": "作用于单个项目",
       "steps": [
         {
-          "title": "需求分析与定义",
-          "summary": "明确问题、目标、范围与验收标准。"
+          "title": "需求分析与定义"
         },
         {
-          "title": "方案设计与架构规划",
-          "summary": "确定技术路线、系统结构与关键取舍。"
+          "title": "方案设计与架构规划"
         },
         {
-          "title": "开发实现",
-          "summary": "按拆分后的任务逐步实现并保持可验证。"
+          "title": "开发实现"
         },
         {
-          "title": "测试与验证",
-          "summary": "覆盖关键路径、边界条件与回归场景。"
+          "title": "测试与验证"
         },
         {
-          "title": "交付与验收",
-          "summary": "部署上线，对照验收标准完成确认。"
+          "title": "交付与验收"
         },
         {
-          "title": "运行与迭代",
-          "summary": "按项目实际需要启用，持续观察与改进。"
+          "title": "运行与迭代"
         }
       ],
       "changes": [
@@ -291,10 +281,14 @@
           "date": "2026-12-02",
           "note": "补充校验要求，删除重复的章节表述。"
         },
-        {
-          "date": "2026-12-04",
-          "note": "变更记录改由内容条目的 changes 承载，更新内容元数据表与维护流程说明。"
-        }
+{
+        "date": "2026-12-04",
+        "note": "变更记录改由内容条目的 changes 承载，更新内容元数据表与维护流程说明。"
+      },
+      {
+        "date": "2026-12-04",
+        "note": "明确 steps 只写标题、highlights 必须与正文一致，并补齐构建期校验要求。"
+      }
       ]
     },
     {

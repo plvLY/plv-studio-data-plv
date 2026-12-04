@@ -1,6 +1,5 @@
 {
   "schemaVersion": "2.0",
-  "id": "plv-site-monitor",
   "slug": "plv-site-monitor",
   "title": "PLV Site Monitor",
   "code": "PLV-V1-DEV-009",
@@ -9,9 +8,7 @@
   "description": "PLV Site Monitor 是面向个人使用的网站访问统计与站点管理系统。Tracker SDK 在浏览器采集页面事件，Serverless 采集接口完成站点校验、来源校验与限流后写入 PostgreSQL，管理后台通过查询接口读取聚合指标并提供六个分析页面。",
   "type": "web",
   "status": "iterating",
-  "visibility": "public",
   "featured": false,
-  "order": 2,
   "techStack": [
     "TypeScript",
     "Vue 3",
@@ -22,9 +19,12 @@
     "ECharts",
     "Vitest"
   ],
-  "tags": ["网站统计", "数据可视化", "Serverless"],
+  "tags": [
+    "网站统计",
+    "数据可视化",
+    "Serverless"
+  ],
   "owner": "吖飘",
-  "maintainer": "吖飘",
   "startedAt": "2026-11-04",
   "releasedAt": "2026-11-19",
   "updatedAt": "2026-11-24",
@@ -32,7 +32,6 @@
   "coverAlt": "PLV Site Monitor 数据分析后台",
   "preview": "generic",
   "overview": {
-    "background": "PLV Site Monitor 是面向个人使用的网站访问统计与站点管理系统，首期以 Serverless 为主要部署方向。",
     "problem": "第三方统计依赖外部平台，个人站点难以同时掌握多个站点的访问数据与采集链路。",
     "solution": "自建 Tracker SDK、Serverless 采集接口与 Vue 管理后台，用 PostgreSQL 保存并聚合 PV、UV、Sessions 等指标。",
     "value": "让多个站点的访问数据回到自己手里，同时把采集、校验、聚合和可视化完整记录为一个可复用作品。",
@@ -99,7 +98,6 @@
   "stages": [
     {
       "id": "requirements",
-      "name": "需求分析",
       "status": "completed",
       "applicable": true,
       "startedAt": "2026-11-04",
@@ -108,7 +106,6 @@
     },
     {
       "id": "design",
-      "name": "方案设计",
       "status": "completed",
       "applicable": true,
       "startedAt": "2026-11-05",
@@ -117,7 +114,6 @@
     },
     {
       "id": "development",
-      "name": "开发实现",
       "status": "completed",
       "applicable": true,
       "startedAt": "2026-11-06",
@@ -126,7 +122,6 @@
     },
     {
       "id": "testing",
-      "name": "测试验证",
       "status": "completed",
       "applicable": true,
       "startedAt": "2026-11-17",
@@ -135,7 +130,6 @@
     },
     {
       "id": "delivery",
-      "name": "交付验收",
       "status": "completed",
       "applicable": true,
       "startedAt": "2026-11-19",
@@ -144,7 +138,6 @@
     },
     {
       "id": "iteration",
-      "name": "运行与迭代",
       "status": "in_progress",
       "applicable": true,
       "startedAt": "2026-11-19",
@@ -155,17 +148,7 @@
   "delivery": {
     "form": "web_deployment",
     "summary": "以线上 Web 部署应用交付，管理后台与采集接口可直接访问。",
-    "version": "v1.0",
-    "entries": [
-      {
-        "label": "线上地址",
-        "url": "https://plv-monitor.netlify.app"
-      },
-      {
-        "label": "源码仓库",
-        "url": "https://github.com/plvLY/PLV-Site-Monitor"
-      }
-    ]
+    "version": "v1.0"
   },
   "links": [
     {
@@ -180,43 +163,55 @@
     }
   ],
   "engineeringRefs": [
-    { "category": "models", "id": "project-lifecycle" },
-    { "category": "models", "id": "delivery-form" },
-    { "category": "practices", "id": "testing-quality" },
-    { "category": "practices", "id": "troubleshooting" },
-    { "category": "standards", "id": "api-standards" },
-    { "category": "standards", "id": "architecture-design" }
+    {
+      "category": "models",
+      "id": "project-lifecycle"
+    },
+    {
+      "category": "models",
+      "id": "delivery-form"
+    },
+    {
+      "category": "practices",
+      "id": "testing-quality"
+    },
+    {
+      "category": "practices",
+      "id": "troubleshooting"
+    },
+    {
+      "category": "standards",
+      "id": "api-standards"
+    },
+    {
+      "category": "standards",
+      "id": "architecture-design"
+    }
   ],
   "documents": [
     {
-      "id": "doc-02",
+      "id": "product-requirements",
       "title": "产品需求",
       "stage": "requirements",
-      "order": 2,
       "date": "2026-11-05",
       "summary": "定义产品定位、目标场景、功能范围、指标口径、非目标及已确认的产品约束。",
-      "file": "/projects/plv-site-monitor/documents/doc-02.md",
-      "visibility": "public"
+      "file": "/projects/plv-site-monitor/documents/product-requirements.md"
     },
     {
-      "id": "doc-04",
+      "id": "system-architecture",
       "title": "系统架构设计",
       "stage": "design",
-      "order": 4,
       "date": "2026-11-06",
       "summary": "记录系统拓扑、技术选型、数据库与隐私规则、Tracker/Collect、安全边界及生产部署约束。",
-      "file": "/projects/plv-site-monitor/documents/doc-04.md",
-      "visibility": "public"
+      "file": "/projects/plv-site-monitor/documents/system-architecture.md"
     },
     {
-      "id": "doc-05",
+      "id": "implementation",
       "title": "开发实施",
       "stage": "development",
-      "order": 5,
       "date": "2026-11-19",
       "summary": "按可确认的开发阶段、技术决策与验收记录汇总项目进度。",
-      "file": "/projects/plv-site-monitor/documents/doc-05.md",
-      "visibility": "public"
+      "file": "/projects/plv-site-monitor/documents/implementation.md"
     }
   ]
 }

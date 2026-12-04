@@ -1,13 +1,6 @@
----
-id: doc-01
-title: 产品规划
-project: plv-studio
-stage: 1
-order: 1
-date: '2026-11-19'
-summary: 品牌、用户、架构原则与 MVP 范围。
-visibility: public
----
+| 文档编号 | 文档类型 | 文档状态 | 最后更新 | 作者 |
+| :---: | :---: | :---: | :---: | :---: |
+| `PLV-V2-PRD-001` | PRD / 产品规划 | 🟢 已发布 | 2026-11-19 | 吖飘 |
 
 # 产品规划
 

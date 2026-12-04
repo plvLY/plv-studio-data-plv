@@ -1,6 +1,5 @@
 {
   "schemaVersion": "2.0",
-  "id": "plv-studio",
   "slug": "plv-studio",
   "title": "PLV Studio",
   "code": "PLV-V2-DEV-006",
@@ -9,20 +8,24 @@
   "description": "PLV Studio 是独立开发者吖飘的个人研发工作室站点，本项目即站点自身的建设过程。内容仓库与框架仓库分离，构建期从数据站点拉取内容并完成契约校验，任何一次内容更新都能被追溯到对应的阶段与变更记录。",
   "type": "web",
   "status": "developing",
-  "visibility": "public",
   "featured": true,
-  "order": 1,
-  "techStack": ["Astro 7", "TypeScript", "Tailwind CSS 4", "Cloudflare Pages"],
-  "tags": ["站点", "工程实践"],
+  "techStack": [
+    "Astro 7",
+    "TypeScript",
+    "Tailwind CSS 4",
+    "Cloudflare Pages"
+  ],
+  "tags": [
+    "站点",
+    "工程实践"
+  ],
   "owner": "吖飘",
-  "maintainer": "吖飘",
   "startedAt": "2026-11-19",
   "releasedAt": null,
   "updatedAt": "2026-11-28",
   "cover": "/images/projects/plv-studio/cover.png",
   "coverAlt": "PLV Studio 首页真实界面与编辑式排版封面",
   "overview": {
-    "background": "PLV Studio 是独立开发者吖飘的个人研发工作室站点，本项目即站点自身的建设过程。",
     "problem": "常见作品集只展示最终成品，读者无法判断研发过程是否真实、项目做到哪一步。",
     "solution": "框架与数据分离，用阶段进度、设计文档和构建期校验记录从 0 到 1 的过程。",
     "value": "让作品、过程与进度同时可见，把每天的研发动作沉淀为可验证的公开资产。",
@@ -79,7 +82,6 @@
   "stages": [
     {
       "id": "requirements",
-      "name": "需求分析",
       "status": "completed",
       "applicable": true,
       "startedAt": "2026-11-19",
@@ -88,7 +90,6 @@
     },
     {
       "id": "design",
-      "name": "方案设计",
       "status": "completed",
       "applicable": true,
       "startedAt": "2026-11-22",
@@ -97,7 +98,6 @@
     },
     {
       "id": "development",
-      "name": "开发实现",
       "status": "completed",
       "applicable": true,
       "startedAt": "2026-11-22",
@@ -106,7 +106,6 @@
     },
     {
       "id": "testing",
-      "name": "测试验证",
       "status": "completed",
       "applicable": true,
       "startedAt": "2026-11-23",
@@ -115,7 +114,6 @@
     },
     {
       "id": "delivery",
-      "name": "交付验收",
       "status": "in_progress",
       "applicable": true,
       "startedAt": "2026-11-23",
@@ -124,7 +122,6 @@
     },
     {
       "id": "iteration",
-      "name": "运行与迭代",
       "status": "pending",
       "applicable": true,
       "startedAt": null,
@@ -135,13 +132,7 @@
   "delivery": {
     "form": "source_code",
     "summary": "以源代码与可复现的构建流程交付，内容与框架分仓维护。",
-    "version": "v2.1",
-    "entries": [
-      {
-        "label": "框架仓库",
-        "url": "https://gitee.com/plv-coding/plv-studio-framework"
-      }
-    ]
+    "version": "v2.1"
   },
   "links": [
     {
@@ -151,52 +142,59 @@
     }
   ],
   "engineeringRefs": [
-    { "category": "models", "id": "project-lifecycle" },
-    { "category": "models", "id": "project-status" },
-    { "category": "workflows", "id": "development-process" },
-    { "category": "practices", "id": "requirements-planning" },
-    { "category": "standards", "id": "data-standards" }
+    {
+      "category": "models",
+      "id": "project-lifecycle"
+    },
+    {
+      "category": "models",
+      "id": "project-status"
+    },
+    {
+      "category": "workflows",
+      "id": "development-process"
+    },
+    {
+      "category": "practices",
+      "id": "requirements-planning"
+    },
+    {
+      "category": "standards",
+      "id": "data-standards"
+    }
   ],
   "documents": [
     {
-      "id": "doc-01",
+      "id": "product-plan",
       "title": "产品规划",
       "stage": "requirements",
-      "order": 1,
       "date": "2026-11-19",
       "summary": "品牌、用户、架构原则与 MVP 范围。",
-      "file": "/projects/plv-studio/documents/doc-01.md",
-      "visibility": "public"
+      "file": "/projects/plv-studio/documents/product-plan.md"
     },
     {
-      "id": "doc-02",
+      "id": "requirements",
       "title": "需求分析",
       "stage": "requirements",
-      "order": 2,
       "date": "2026-11-22",
       "summary": "页面需求、项目生命周期、维护流程与非功能要求。",
-      "file": "/projects/plv-studio/documents/doc-02.md",
-      "visibility": "public"
+      "file": "/projects/plv-studio/documents/requirements.md"
     },
     {
-      "id": "doc-03",
+      "id": "product-design",
       "title": "产品设计",
       "stage": "design",
-      "order": 3,
       "date": "2026-11-22",
       "summary": "设计 Token、全局组件与六个页面的 UI 规格。",
-      "file": "/projects/plv-studio/documents/doc-03.md",
-      "visibility": "public"
+      "file": "/projects/plv-studio/documents/product-design.md"
     },
     {
-      "id": "doc-04",
+      "id": "system-architecture",
       "title": "系统架构设计",
       "stage": "design",
-      "order": 4,
       "date": "2026-11-22",
       "summary": "双仓库架构、数据加载与校验、路由、构建管道与部署链路。",
-      "file": "/projects/plv-studio/documents/doc-04.md",
-      "visibility": "public"
+      "file": "/projects/plv-studio/documents/system-architecture.md"
     }
   ]
 }

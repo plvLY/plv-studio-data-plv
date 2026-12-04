@@ -1,13 +1,6 @@
----
-id: doc-03
-title: 产品设计
-project: plv-studio
-stage: 3
-order: 3
-date: '2026-11-22'
-summary: 设计 Token、全局组件与六个页面的 UI 规格。
-visibility: public
----
+| 文档编号 | 文档类型 | 文档状态 | 最后更新 | 作者 |
+| :---: | :---: | :---: | :---: | :---: |
+| `PLV-V2-UI-001` | UI / 产品设计 | 🟢 已发布 | 2026-11-22 | 吖飘 |
 
 # 产品设计
 

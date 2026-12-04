@@ -3,7 +3,6 @@
   "slug": "plv",
   "brand": {
     "studioName": "PLV Studio",
-    "slogan": "Build. Document. Deliver.",
     "positioning": "Technical Archive / 技术存档",
     "intro": "PLV Studio 是一个以技术存档为方向的个人研发工作室：把一个想法从需求、设计推进到实现与交付，并把过程中的决策、取舍和验证结果一并记录下来。项目负责产出可用的成果，工程实践负责把可复用的方法与规范沉淀下来，两者互相支撑。"
   },
@@ -34,12 +33,8 @@
   "seo": {
     "siteUrl": "https://plvstudio.pages.dev",
     "defaultTitle": "PLV Studio — Build. Document. Deliver.",
-    "titleTemplate": "%s | PLV Studio",
     "defaultDescription": "独立开发者吖飘的项目全生命周期展示平台。",
     "ogImage": "/images/og/default.png",
     "locale": "zh-CN"
-  },
-  "theme": {
-    "defaultMode": "system"
   }
 }

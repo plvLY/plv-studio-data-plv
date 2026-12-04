@@ -1,14 +1,3 @@
----
-id: doc-02
-title: 产品需求
-project: plv-site-monitor
-stage: 1
-order: 1
-date: '2026-11-05'
-summary: 定义产品定位、目标场景、功能范围、指标口径、非目标及已确认的产品约束。
-visibility: public
----
-
 | 文档编号 | 文档类型 | 文档状态 | 最后更新 | 作者 |
 | :---: | :---: | :---: | :---: | :---: |
 | `PLV-SITE-MONITOR-V1-PRD-001` | PRD / 产品需求 | 🟢 已发布 | 2026-11-24 | 吖飘 |
