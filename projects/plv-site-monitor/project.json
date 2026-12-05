@@ -165,7 +165,7 @@
   "engineeringRefs": [
     {
       "category": "models",
-      "id": "project-lifecycle"
+      "id": "project-state-model"
     },
     {
       "category": "models",
@@ -181,11 +181,7 @@
     },
     {
       "category": "standards",
-      "id": "api-standards"
-    },
-    {
-      "category": "standards",
-      "id": "architecture-design"
+      "id": "architecture-conventions"
     }
   ],
   "documents": [

@@ -3,6 +3,14 @@
   "updatedAt": "2026-12-04",
   "entries": [
     {
+      "id": "engineering-content-replanned",
+      "date": "2026-12-04",
+      "title": "工程内容按「取舍沉淀为可复用方法」重新规划",
+      "type": "feature-release",
+      "note": "13 篇合并为 9 篇：删 5 个旧文件、3 处合并、5 篇重写、新增 0 篇；新增 ENG-06/07/08 三条构建期校验约束内容通用性。",
+      "version": null
+    },
+    {
       "id": "engineering-updates-derived",
       "date": "2026-12-04",
       "title": "工程动态改由内容派生",

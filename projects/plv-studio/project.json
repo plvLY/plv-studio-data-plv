@@ -144,15 +144,11 @@
   "engineeringRefs": [
     {
       "category": "models",
-      "id": "project-lifecycle"
-    },
-    {
-      "category": "models",
-      "id": "project-status"
+      "id": "project-state-model"
     },
     {
       "category": "workflows",
-      "id": "development-process"
+      "id": "work-process"
     },
     {
       "category": "practices",
@@ -160,7 +156,7 @@
     },
     {
       "category": "standards",
-      "id": "data-standards"
+      "id": "content-contract"
     }
   ],
   "documents": [
@@ -195,6 +191,14 @@
       "date": "2026-11-22",
       "summary": "双仓库架构、数据加载与校验、路由、构建管道与部署链路。",
       "file": "/projects/plv-studio/documents/system-architecture.md"
+    },
+    {
+      "id": "data-contract",
+      "title": "数据契约与检查",
+      "stage": "development",
+      "date": "2026-12-04",
+      "summary": "本站数据仓库的字段定义、校验规则与本地检查命令。",
+      "file": "/projects/plv-studio/documents/data-contract.md"
     }
   ]
 }

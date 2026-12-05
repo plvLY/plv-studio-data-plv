@@ -1,12 +1,12 @@
 {
   "schemaVersion": "1.0",
-  "intro": "工程体系记录 PLV Studio 如何开展工作：从工作流程与开发流程，到工程模型、实践方法和技术规范。这些内容来自真实项目的取舍与验证，再反过来约束下一个项目的推进方式。",
+  "intro": "工程模块记录 PLV Studio 在项目研发中做过的取舍，以及从这些取舍里沉淀出来的可复用方法。",
   "categories": [
     {
       "id": "workflows",
       "name": "工程流程",
       "nameEn": "Engineering Workflows",
-      "summary": "工作流程管日常推进，开发流程管单个项目交付。流程是检查清单，不是形式要求。",
+      "summary": "推进节奏：事情按什么顺序推进，每一步交什么产出物。",
       "href": "/engineering/workflows/",
       "order": 1,
       "featuredLimit": 2
@@ -15,7 +15,7 @@
       "id": "models",
       "name": "工程模型",
       "nameEn": "Engineering Models",
-      "summary": "把工程实践中的状态、阶段和规则抽象为可复用模型，用于统一判断与沟通。",
+      "summary": "概念定义：状态、阶段、交付形态这类概念该怎么划分、怎么取舍。",
       "href": "/engineering/models/",
       "order": 2,
       "featuredLimit": 2
@@ -24,7 +24,7 @@
       "id": "practices",
       "name": "实践方法",
       "nameEn": "Engineering Practices",
-      "summary": "围绕需求、Agent 协作、质量验证和问题排查，沉淀可以重复执行的方法。",
+      "summary": "执行手法：具体任务怎么做，以及什么时候该换做法。",
       "href": "/engineering/practices/",
       "order": 3,
       "featuredLimit": 2
@@ -33,7 +33,7 @@
       "id": "standards",
       "name": "技术架构与规范",
       "nameEn": "Technical Architecture & Standards",
-      "summary": "统一系统边界、数据契约、接口约定与工程工具，减少重复决策和隐式约定。",
+      "summary": "约束边界：什么必须遵守，为什么这么定，以及什么时候可以偏离。",
       "href": "/engineering/standards/",
       "order": 4,
       "featuredLimit": 2
@@ -42,13 +42,13 @@
   "items": [
     {
       "id": "work-process",
-      "title": "工作流程",
+      "title": "研发推进流程",
       "category": "workflows",
-      "summary": "从目标确认到复盘，工作室如何组织、拆解与推进日常工作。",
+      "summary": "推进工作的两层结构：日常推进的四个环节，以及项目推进的六个阶段与各自产出物。",
       "path": "workflows/work-process.md",
       "status": "published",
       "order": 1,
-      "scope": "作用于日常工作",
+      "scope": "日常推进 + 项目推进",
       "steps": [
         {
           "title": "目标与需求确认"
@@ -71,64 +71,26 @@
         {
           "date": "2026-12-02",
           "note": "统一工作流程表述，与开发流程的六阶段口径对齐。"
+        },
+        {
+          "date": "2026-12-04",
+          "note": "合并原「开发流程」为双层结构，并补齐各层的取舍说明。"
         }
       ]
     },
     {
-      "id": "development-process",
-      "title": "开发流程",
-      "category": "workflows",
-      "summary": "用六个阶段组织项目从需求到交付，以及按需启用的运行迭代。",
-      "path": "workflows/development-process.md",
-      "status": "published",
-      "order": 2,
-      "scope": "作用于单个项目",
-      "steps": [
-        {
-          "title": "需求分析与定义"
-        },
-        {
-          "title": "方案设计与架构规划"
-        },
-        {
-          "title": "开发实现"
-        },
-        {
-          "title": "测试与验证"
-        },
-        {
-          "title": "交付与验收"
-        },
-        {
-          "title": "运行与迭代"
-        }
-      ],
-      "changes": [
-        {
-          "date": "2026-11-27",
-          "note": "首次发布，明确项目从需求到交付的六个阶段。"
-        },
-        {
-          "date": "2026-12-02",
-          "note": "统一六阶段表述，补齐运行迭代阶段的启用条件。"
-        }
-      ]
-    },
-    {
-      "id": "project-lifecycle",
-      "title": "项目生命周期模型",
+      "id": "project-state-model",
+      "title": "项目状态与阶段模型",
       "category": "models",
-      "summary": "定义项目从需求分析到运行迭代的六个阶段及其状态与进度口径。",
-      "path": "models/project-lifecycle.md",
+      "summary": "项目整体状态与内部阶段是两个正交维度；讲清楚阶段该怎么划分、状态该怎么取值。",
+      "path": "models/project-state-model.md",
       "status": "published",
       "order": 1,
+      "scope": "进展跟踪与状态判定",
       "highlights": [
-        "需求分析",
-        "方案设计",
-        "开发实现",
-        "测试验证",
-        "交付验收",
-        "运行与迭代"
+        "状态回答「项目整体怎么样」，阶段回答「项目走到哪一步」。",
+        "划分依据是产出物形态的变化",
+        "一个项目只处于一个当前状态，同时保留完整的阶段记录"
       ],
       "changes": [
         {
@@ -138,54 +100,35 @@
         {
           "date": "2026-12-02",
           "note": "统一阶段命名，与项目状态模型明确分工。"
-        }
-      ]
-    },
-    {
-      "id": "project-status",
-      "title": "项目状态模型",
-      "category": "models",
-      "summary": "用七种整体状态描述项目进展与交付情况，并与六阶段生命周期模型区分。",
-      "path": "models/project-status.md",
-      "status": "published",
-      "order": 2,
-      "highlights": [
-        "规划中",
-        "开发中",
-        "已交付",
-        "持续迭代",
-        "已归档"
-      ],
-      "changes": [
-        {
-          "date": "2026-11-27",
-          "note": "首次发布，定义七种项目整体状态。"
         },
         {
-          "date": "2026-12-02",
-          "note": "统一状态表述，并与生命周期模型的六个阶段区分。"
+          "date": "2026-12-04",
+          "note": "合并原「项目状态模型」，不再罗列本站枚举取值，改为讲划分依据与取舍。"
         }
       ]
     },
     {
       "id": "delivery-form",
-      "title": "交付形态模型",
+      "title": "交付形态判定",
       "category": "models",
-      "summary": "区分 Web 部署、本地软件、Agent / API 服务、软件包、源码等交付方式。",
+      "summary": "按消费方式判定交付形态：六步判定顺序，以及主形态为什么只能定一个。",
       "path": "models/delivery-form.md",
       "status": "published",
-      "order": 3,
+      "order": 2,
+      "scope": "交付阶段与验收标准",
       "highlights": [
-        "Web 部署应用",
-        "本地运行软件",
-        "Agent / API 服务",
-        "软件包",
-        "源代码"
+        "形态由「谁在什么环境、用什么方式消费这个成果」决定",
+        "主形态只能定一个",
+        "每种形态单独立标准，比统一一条模糊标准更有用"
       ],
       "changes": [
         {
           "date": "2026-11-28",
           "note": "首次发布，区分 Web 部署、本地软件、Agent / API 服务、软件包与源码。"
+        },
+        {
+          "date": "2026-12-04",
+          "note": "从形态字典改写为判定方法，补齐主形态限定与形态数量的取舍。"
         }
       ]
     },
@@ -193,14 +136,19 @@
       "id": "requirements-planning",
       "title": "需求拆解与规划",
       "category": "practices",
-      "summary": "把模糊想法拆成可执行、可验收的任务序列。",
+      "summary": "把模糊想法拆成可执行、可验收的任务序列，并标出依赖与优先级。",
       "path": "practices/requirements-planning.md",
       "status": "published",
       "order": 1,
+      "scope": "需求澄清与任务拆解",
       "changes": [
         {
           "date": "2026-11-28",
           "note": "首次发布，明确把模糊想法拆成可验收任务序列的做法。"
+        },
+        {
+          "date": "2026-12-04",
+          "note": "补充拆解粒度的取舍说明，并与研发推进流程对齐引用。"
         }
       ]
     },
@@ -212,10 +160,15 @@
       "path": "practices/agent-workflow.md",
       "status": "published",
       "order": 2,
+      "scope": "任务委派与结果检查",
       "changes": [
         {
           "date": "2026-11-28",
           "note": "首次发布，明确 Agent 的执行边界与人工检查点。"
+        },
+        {
+          "date": "2026-12-04",
+          "note": "补齐人工检查点与边界设定的取舍说明。"
         }
       ]
     },
@@ -227,10 +180,15 @@
       "path": "practices/testing-quality.md",
       "status": "published",
       "order": 3,
+      "scope": "交付前验证",
       "changes": [
         {
           "date": "2026-11-28",
           "note": "首次发布，明确以关键路径与边界条件为核心的验证闭环。"
+        },
+        {
+          "date": "2026-12-04",
+          "note": "新增「为什么这样分层」一节，说明覆盖率与关键路径的取舍。"
         }
       ]
     },
@@ -242,36 +200,47 @@
       "path": "practices/troubleshooting.md",
       "status": "published",
       "order": 4,
+      "scope": "缺陷定位与性能优化",
       "changes": [
         {
           "date": "2026-11-28",
           "note": "首次发布，明确先复现、再定位、后修复的排查顺序。"
+        },
+        {
+          "date": "2026-12-04",
+          "note": "补充「先复现再动手」的取舍说明。"
         }
       ]
     },
     {
-      "id": "architecture-design",
-      "title": "系统架构与设计",
+      "id": "architecture-conventions",
+      "title": "系统架构与技术约定",
       "category": "standards",
-      "summary": "从边界、数据流与部署方式出发，确定系统的基本结构。",
-      "path": "standards/architecture-design.md",
+      "summary": "架构决策、接口约定、代码约定与工程基础设施，每条约束都写清背后的取舍。",
+      "path": "standards/architecture-conventions.md",
       "status": "published",
       "order": 1,
+      "scope": "系统结构与工程约定",
       "changes": [
         {
           "date": "2026-11-28",
           "note": "首次发布，明确从边界、数据流与部署方式确定系统结构。"
+        },
+        {
+          "date": "2026-12-04",
+          "note": "合并原「API 与开发规范」「工程工具与基础设施」，为每条约定补齐取舍理由。"
         }
       ]
     },
     {
-      "id": "data-standards",
-      "title": "数据结构与内容规范",
+      "id": "content-contract",
+      "title": "数据与内容契约",
       "category": "standards",
-      "summary": "用稳定契约约束数据结构，让内容增长不依赖页面改动。",
-      "path": "standards/data-standards.md",
+      "summary": "内容型项目的四条结构原则：数据与展示分离、契约先行、标识稳定、单一事实来源。",
+      "path": "standards/content-contract.md",
       "status": "published",
       "order": 2,
+      "scope": "内容结构与契约约束",
       "changes": [
         {
           "date": "2026-11-28",
@@ -281,43 +250,17 @@
           "date": "2026-12-02",
           "note": "补充校验要求，删除重复的章节表述。"
         },
-{
-        "date": "2026-12-04",
-        "note": "变更记录改由内容条目的 changes 承载，更新内容元数据表与维护流程说明。"
-      },
-      {
-        "date": "2026-12-04",
-        "note": "明确 steps 只写标题、highlights 必须与正文一致，并补齐构建期校验要求。"
-      }
-      ]
-    },
-    {
-      "id": "api-standards",
-      "title": "API 与开发规范",
-      "category": "standards",
-      "summary": "统一接口约定、命名方式与错误处理，降低协作成本。",
-      "path": "standards/api-standards.md",
-      "status": "published",
-      "order": 3,
-      "changes": [
         {
-          "date": "2026-11-28",
-          "note": "首次发布，明确接口约定、命名方式与错误处理。"
-        }
-      ]
-    },
-    {
-      "id": "tooling",
-      "title": "工程工具与基础设施",
-      "category": "standards",
-      "summary": "构建、校验、部署与监控构成项目运行的基础设施。",
-      "path": "standards/tooling.md",
-      "status": "published",
-      "order": 4,
-      "changes": [
+          "date": "2026-12-04",
+          "note": "变更记录改由内容条目的 changes 承载，更新内容元数据表与维护流程说明。"
+        },
         {
-          "date": "2026-11-28",
-          "note": "首次发布，明确构建、校验、部署与监控的工具选择标准。"
+          "date": "2026-12-04",
+          "note": "明确 steps 只写标题、highlights 必须与正文一致，并补齐构建期校验要求。"
+        },
+        {
+          "date": "2026-12-04",
+          "note": "只保留通用取舍，本站数据契约与校验编号移入项目模块。"
         }
       ]
     }
