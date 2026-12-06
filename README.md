@@ -68,7 +68,7 @@ frontmatter 只写机器需要的字段，其余全部由框架派生或由正�
 | `owner` | 负责人 |
 | `startedAt` / `releasedAt` | 开始与交付日期；未交付写 `null` |
 | `cover` | 封面图路径 |
-| `stages[]` | 六段阶段，字段见下 |
+| `stages[]` | 增量登记阶段，字段见下；可整体省略（全部待执行） |
 | `links[]` | 外链，`type` 取 `live` / `repo` / `doc` / `design` / `download` |
 | `engineeringRefs[]` | 关联工程内容，指向 `engineering/index.md` 清单中已登记的内容 |
 | `documents[]` | **文档 id 数组**，如 `- product-plan`，对应 `documents/product-plan.md` |
@@ -96,7 +96,7 @@ frontmatter 只写机器需要的字段，其余全部由框架派生或由正�
 
 当前有效阶段 = 唯一的 `in_progress` 阶段；没有进行中阶段时，取最后一个已完成阶段之后的首个有效待执行阶段（`skipped` / `not_applicable` 跳过）。多个 `in_progress` 阶段视为数据异常，构建期报错。
 
-### 项目阶段
+### 项目阶段（增量登记）
 
 阶段固定为六段，顺序不可变：
 
@@ -109,7 +109,22 @@ frontmatter 只写机器需要的字段，其余全部由框架派生或由正�
 | `delivery` | 交付验收 |
 | `iteration` | 运行与迭代 |
 
-**阶段名称由框架内置**，frontmatter 里只写 `id`、`status`、`startedAt`、`completedAt`、`summary`，不重复写名称。日期字段必须显式写值，没有就写 `null`。
+**只登记有动作的阶段**：阶段开始时在 frontmatter 加一条，完成时补状态与日期；没有动作的阶段不写，未写的段由框架按 `pending` 补齐。新建项目可以整体省略 `stages`（全部待执行，派生状态为 `planning`）。
+
+```yaml
+stages:
+  - id: requirements
+    status: completed
+    startedAt: 2026-11-19
+    completedAt: 2026-11-22
+    summary: 完成品牌定位与 MVP 范围
+  - id: design
+    status: in_progress
+    startedAt: 2026-11-22
+```
+
+- 书写顺序随意：框架按六段固定顺序归位合并，`id` 不可重复。
+- **阶段名称由框架内置**，frontmatter 里只写 `id`、`status`、`startedAt`、`completedAt`、`summary`，不重复写名称。日期字段必须显式写值，没有就写 `null`。
 
 阶段状态：`completed` / `in_progress` / `pending` / `skipped` / `not_applicable`。
 `skipped` 必须写 `skipReason` 说明原因；`not_applicable` 是判断结果，不必写原因。`skipped` 与 `not_applicable` 都不计入适用阶段。
@@ -177,7 +192,7 @@ npm run new:project -- <slug> --title "项目名称" [--type web]
 脚本只写 Markdown：生成 `projects/{slug}/index.md`（项目事实字段契约）与 `documents/` 空目录，
 并在 `projects/index.md` 表格追加一行；不生成任何 JSON，也不生成文档正文骨架。阶段名称与顺序由框架内置，无需手写。
 
-补齐封面、`index.md` 里所有「（待填写）」和至少一篇文档后，再运行 `npm run validate:data`。项目文档的正文结构完全由你决定。
+补齐封面、`index.md` 里所有「（待填写）」和至少一篇文档后，再运行 `npm run validate:data`（脚本会自动启动临时数据服务，无需手动起服务）。项目文档的正文结构完全由你决定。
 
 ## 工程内容
 
@@ -262,6 +277,8 @@ npm run new:content -- <category> <slug> [--title "标题"] [--summary "一句�
 补齐正文后运行 `npm run validate:data`。
 
 ## 本地 HTTP 服务
+
+> 数据校验不需要手动起服务：框架仓的 `npm run validate:data` 会自动启动并回收临时数据服务。本节的服务用于人工浏览数据文件。
 
 本仓库是静态数据仓库，没有后端程序或构建步骤，可直接通过静态 HTTP 服务访问 JSON、Markdown 和图片资源。此服务不提供 PLV Studio 网站界面；正式网站由 `plv-studio-framework` 在构建期读取这些数据。
 
