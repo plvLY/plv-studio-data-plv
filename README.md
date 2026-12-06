@@ -12,8 +12,8 @@ projects/index.md                项目清单（正文表格即上线名单）
 projects/{slug}/index.md         项目事实（frontmatter 写字段，正文写概览/功能/架构）
 projects/{slug}/documents/*.md   项目文档正文（文件名即文档 id）
 skills.json                      能力与证据（可选）
-engineering/index.json           工程分类与内容索引（含每篇的变更记录）
-engineering/{category}/*.md      工程内容正文（workflows / models / practices / standards）
+engineering/index.md             工程清单（frontmatter 写分类配置，正文表格即发布名单）
+engineering/{category}/*.md      工程内容正文（frontmatter 写元数据，文件名即内容 id）
 images/projects/{slug}/cover.*   项目封面
 images/                          头像、OG 图
 _headers                         数据站点缓存与安全响应头
@@ -21,14 +21,14 @@ _headers                         数据站点缓存与安全响应头
 
 ## 约定
 
-- **项目数据以 Markdown 为唯一事实源**：`projects/index.md`、项目 `index.md`、`documents/*.md` 三类是手写文件；项目级 JSON（`index.json` / `project.json` / `changelog.json`）已全部废弃。
-- 仍在使用的 JSON（`profile.json`、`skills.json`、`engineering/index.json`）必须包含 `schemaVersion`；项目事实 md 用 `"2.0"`，清单 md 用 `"1.0"`，其余模块保持 `"1.0"`。契约版本只接受 1.x、2.x、3.x。
+- **内容以 Markdown 为唯一事实源**：`projects/index.md`、项目 `index.md`、`documents/*.md`、`engineering/index.md`、`engineering/{category}/*.md` 都是手写文件；工程索引 JSON（`engineering/index.json`）与项目级 JSON（`index.json` / `project.json` / `changelog.json`）已全部废弃。
+- 仍在使用的 JSON（`profile.json`、`skills.json`）必须包含 `schemaVersion`；`engineering/index.md` 清单也用 `"1.0"`。项目事实 md 用 `"2.0"`，其余清单 md 用 `"1.0"`。契约版本只接受 1.x、2.x、3.x。
 - `slug` 与文档 id 只能使用小写字母、数字和连字符。
-- **清单即发布名单**：列入 `projects/index.md` 表格的项目才会上线；列入项目 `index.md` 的 `documents[]` 的文档才会生成页面。删除表格行或文档 id 即下线，无需改框架。
+- **清单即发布名单**：列入 `projects/index.md` 表格的项目才会上线；列入项目 `index.md` 的 `documents[]` 的文档才会生成页面；列入 `engineering/index.md` 表格的工程内容才会生成页面。删除表格行或文档 id 即下线，无需改框架。
 - **一个事实只写一份**：项目事实只在项目 `index.md` 的 frontmatter，文档元信息只在文档 md 的 frontmatter；日期、作者、摘要、更新时间、项目动态由框架派生，不手工同步。
 - **本仓不提供保密能力**：数据站是静态托管，提交的文件对任何知道地址的人可直接下载。因此没有 `private` / `unlisted` 这类标记——敏感内容不要放进本仓。
 - 字段、枚举与校验规则以框架仓库的契约代码为准。
-- 工程内容的 `id` 与 `path` 发布后保持稳定；项目文档可自由重命名或删除，旧链接不做兼容。
+- 工程内容的 id（文件名）发布后保持稳定，路径由 `分类/id` 派生；项目文档可自由重命名或删除，旧链接不做兼容。
 
 ## 项目数据
 
@@ -70,7 +70,7 @@ frontmatter 只写机器需要的字段，其余全部由框架派生或由正�
 | `cover` | 封面图路径 |
 | `stages[]` | 六段阶段，字段见下 |
 | `links[]` | 外链，`type` 取 `live` / `repo` / `doc` / `design` / `download` |
-| `engineeringRefs[]` | 关联工程内容，指向 `engineering/index.json` 中已发布的内容 |
+| `engineeringRefs[]` | 关联工程内容，指向 `engineering/index.md` 清单中已登记的内容 |
 | `documents[]` | **文档 id 数组**，如 `- product-plan`，对应 `documents/product-plan.md` |
 | `changelog[]` | 非文档类项目动态，字段见下 |
 
@@ -123,7 +123,7 @@ frontmatter 只写机器需要的字段，其余全部由框架派生或由正�
 
 ### 关联工程
 
-`engineeringRefs[]` 每项为 `{ category, id }`，指向 `engineering/index.json` 中已发布的内容，
+`engineeringRefs[]` 每项为 `{ category, id }`，指向 `engineering/index.md` 清单中已登记的内容，
 对应页面路径为 `/engineering/{category}/{id}/`。
 
 ### 项目动态（frontmatter 的 `changelog[]`）
@@ -185,66 +185,81 @@ npm run new:project -- <slug> --title "项目名称" [--type web]
 
 ```
 engineering/
-├─ index.json              分类与内容索引（含每篇的变更记录）
+├─ index.md                工程清单：frontmatter 写分类配置，正文表格即发布名单
 ├─ workflows/              工作流程与开发流程
 ├─ models/                 工程模型
 ├─ practices/              实践方法
 └─ standards/              技术架构与规范
 ```
 
-### 索引结构
+### 清单 `engineering/index.md`
 
-`engineering/index.json` 包含两部分：
+frontmatter 包含 `schemaVersion`、可选 `intro`（首页工程预览的简介）与 `categories[]`。
+分类字段为 `id`、`name`、`nameEn`、`summary`、`href`、`order`、`featuredLimit`；
+`featuredLimit` 决定该分类在首页展示多少篇（默认 2）。
 
-- `categories`：四个内容分类。字段为 `id`、`name`、`nameEn`、`summary`、`href`、`order`、`featuredLimit`。
-  `featuredLimit` 决定该分类在首页展示多少篇（默认 2）。
-- `items`：全部工程内容元数据，`category` 只能是 `workflows` / `models` / `practices` / `standards`。
+正文表格是发布名单，格式与项目清单一致：
 
-内容条目字段：
+```markdown
+| 顺序 | 内容 | 说明 |
+| :---: | :--- | :--- |
+| 1 | `workflows/work-process` | 研发推进流程 |
+```
+
+- 反引号内的 `分类/id` 即一条内容：`id` 必须与 `engineering/{category}/` 下的文件名一致。
+- **登记即发布**：写好 md 但不登记，即为草稿；删行即下线。
+- 同一分类内的行序即展示顺序（`order`），调整顺序 = 调整表格行。
+
+### 内容 md `engineering/{category}/{id}.md`
+
+文件名即内容 id，`category` 由目录名确定，`title` 取正文第一个 `#`，`path` 与 `order` 由清单派生，都不用在 frontmatter 重复。正文结构完全自由，框架不校验章节。
+
+frontmatter 字段：
 
 | 字段 | 必填 | 说明 |
 | --- | --- | --- |
-| `id` | 是 | 唯一标识，详情页路径为 `/engineering/{category}/{id}/` |
-| `title` | 是 | 内容标题，必须与正文一级标题一致 |
-| `category` | 是 | 所属分类 |
-| `summary` | 是 | 摘要，用于列表与首页 |
-| `path` | 是 | 正文路径，如 `models/project-lifecycle.md`，必须位于同名分类目录 |
-| `status` | 是 | `draft` / `published` / `archived`，页面只读取 `published` |
-| `order` | 是 | 分类内展示顺序，同一分类不可重复；同时决定是否进首页分区 |
-| `changes` | 是 | 变更记录，按日期升序，至少一条 |
-| `scope` | 否 | 适用范围标签，如「作用于单个项目」 |
-| `steps` | 否 | 流程步骤 `{ title }[]`，只写标题，说明写在正文里 |
+| `changes` | 是 | 变更记录，按日期升序，至少一条；`note` 手写 |
+| `summary` | 否 | 摘要，用于列表与首页；省略时取正文首段前 60 字 |
+| `scope` | 否 | 适用范围标签，如「交付前验证」 |
+| `steps` | 否 | 流程步骤标题列表，只写标题，说明写在正文里 |
 | `highlights` | 否 | 模型结构要点，必须能在正文里找到（构建期校验） |
 
-**最近更新时间由 `changes` 推导**，不在数据里手填，避免正文改了而日期没改。
+frontmatter 示例：
+
+```markdown
+---
+summary: 推进工作的两层结构：日常推进的四个环节，以及项目推进的六个阶段。
+scope: 日常推进 + 项目推进
+steps:
+  - 目标与需求确认
+changes:
+  - date: 2026-11-27
+    note: 首次发布，明确工作流程的四个推进环节。
+---
+# 内容标题
+```
 
 ### 变更记录
 
 `changes` 是内容的变更历史，也是工程动态的唯一来源：
 
-```json
-"changes": [
-  { "date": "2026-11-28", "note": "首次发布，明确数据仓库与框架仓库的职责边界。" },
-  { "date": "2026-12-04", "note": "变更记录改由内容条目的 changes 承载。" }
-]
-```
-
+- 最近更新时间由 `changes` 末条推导，不在数据里手填，避免正文改了而日期没改。
 - 只改正文而不新增记录，不算一次发布级变更：动态流不出现该次修订，最近更新时间也不变。
 - 站点自身的开发事件（模块上线、界面改造等）不属于工程内容，记录在项目模块的动态里，不写入 `changes`。
 
 ### 添加内容
 
-用脚手架生成骨架：
+用脚手架生成骨架并登记清单：
 
 ```bash
 cd ../plv-studio-framework
-npm run new:content -- <category> <slug> [--title "标题"]
+npm run new:content -- <category> <slug> [--title "标题"] [--summary "一句话摘要"]
 ```
 
-`category` 取值 `workflows` / `models` / `practices` / `standards`。脚本会生成正文骨架，并在
-`engineering/index.json` 追加条目（含 `order` 与首条 `changes`）。
+`category` 取值 `workflows` / `models` / `practices` / `standards`。脚本会生成内容 md（frontmatter 含
+`summary` 与首条 `changes`），并把 `分类/id` 插入 `engineering/index.md` 表格的同分类末尾。
 
-补齐正文与摘要后运行 `npm run validate:data`。
+补齐正文后运行 `npm run validate:data`。
 
 ## 本地 HTTP 服务
 
@@ -270,7 +285,7 @@ npx --yes serve . -l 4321
 - 站点信息：<http://127.0.0.1:4321/profile.json>
 - 项目清单：<http://127.0.0.1:4321/projects/index.md>
 - 项目事实：<http://127.0.0.1:4321/projects/plv-studio/index.md>
-- 工程索引：<http://127.0.0.1:4321/engineering/index.json>
+- 工程清单：<http://127.0.0.1:4321/engineering/index.md>
 
 根目录没有 `index.html`，访问 `/` 显示文件目录是正常的。修改数据后，刷新页面即可读取最新文件。
 
@@ -284,7 +299,7 @@ python -m http.server 4321 --bind 0.0.0.0
 
 ## 更新流程
 
-1. 修改 Markdown：项目清单与项目事实按字段契约维护，项目文档只满足通用契约（`stage` / h1 / `changes` / 摘要标记），正文自由组织；工程内容仍按工程契约修改。
+1. 修改 Markdown：项目清单与项目事实按字段契约维护，项目文档只满足通用契约（`stage` / h1 / `changes` / 摘要标记），正文自由组织；工程内容按清单行 + 内容 frontmatter 契约维护，正文自由组织。
 2. push 到 `master`。
 3. Cloudflare Pages 数据项目自动部署。
 4. Deploy Hook 触发框架项目重建，约 1 ~ 2 分钟生效。
