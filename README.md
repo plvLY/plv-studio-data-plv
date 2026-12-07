@@ -145,7 +145,7 @@ stages:
 
 不再维护独立的 `changelog.json`。**动态只由项目 `index.md` 的 `changelog[]` 生成**：上线、架构决策、问题修复等非文档事件，按日期倒序展示在首页「近期动态」与项目详情页「项目动态」。
 
-各文档 md 的 `changes[]` 不生成动态条目，只用于派生文档页更新时间、项目最近更新时间与站点地图 `lastmod`。文档级变更写进 `changes[]` 即可，不需要在项目动态里重复记一条。
+各文档 md 的 `changes[]` 不生成动态条目，而是在文档详情页底部渲染「变更记录」区块；其末条日期用于派生文档页「最近更新」、项目最近更新时间与站点地图 `lastmod`。文档级变更写进 `changes[]` 即可，不需要在项目动态里重复记一条。
 
 每条字段：`date`、`title`、`type`、`note`、可选 `version`。`note` 由作者手写，不从 Git 派生。
 `type` 取值：`project-start` / `stage-completed` / `feature-release` / `version-update` /

@@ -77,6 +77,10 @@ changelog:
     title: 项目状态改由生命周期派生
     type: architecture-change
     note: 删除手写 status，状态从六段阶段推导；交付阶段收尾并进入持续迭代。
+  - date: 2026-12-07
+    title: 工程模块内容架构重构
+    type: architecture-change
+    note: 分类轴由内容形态改为四个固定能力领域；二级领域动态新增且不进入 URL；废弃 9 篇旧内容，工程模块回到空骨架状态，全链路空状态友好提示。
 ---
 # PLV Studio
 

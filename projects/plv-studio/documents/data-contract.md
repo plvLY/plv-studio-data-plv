@@ -8,6 +8,8 @@ changes:
     note: 首次发布，明确本站字段定义、校验规则与本地检查命令。
   - date: 2026-12-05
     note: 按新模板重写；项目级 JSON 废弃，项目事实与文档改由 Markdown 模板承载，校验与派生归框架。
+  - date: 2026-12-07
+    note: 校正项目事实字段口径与动态派生规则；工程领域改为四个固定 id，废弃 steps/highlights。
 ---
 # 数据契约与检查
 
@@ -66,17 +68,18 @@ plv-studio-data-plv/
 
 位置：`projects/{slug}/index.md`
 
-frontmatter 承载结构化字段：`slug`、`code`、`title`、`type`、`status`、`featured`、`techStack`、`tags`、`owner`、`startedAt`、`releasedAt`、`cover`、`stages[]`。
+frontmatter 只写作者必须手写的字段：`type`、`featured`、`owner`、`startedAt`、`releasedAt`、`cover`、`stages[]`、`links[]`、`documents[]`、`changelog[]`。以下字段由框架派生，不写：`slug`（取目录名）、`title`（取正文 h1）、`status`（从 stages 推导）、`updatedAt`（取最近动态日期）；`code` / `techStack` / `tags` 已废弃。
 
-阶段 `stages[]` 必须恰好六段、顺序固定，名称由框架按 id 提供，数据里不写名称。**阶段只在这里写一次**，正文不重复列阶段。
+阶段 `stages[]` 采用增量写法：只登记有动作的段，未写的段由框架按固定六段补齐；名称由框架按 id 提供，数据里不写名称。**阶段只在这里写一次**，正文不重复列阶段。
 
 `in_progress` 全项目至多一个；`skipped`（主动跳过）与 `not_applicable`（本身不适用）语义不同，不能混用。
 
 ### 变更记录与动态
 
 - 每篇文档自带 `changes`，`note` 由作者手写；日期按升序排列，校验阶段检查。
-- 项目动态由文档的 `changes` 派生，不单独维护动态文件。
-- 站点自身的开发事件（模块上线、界面改造等）写入对应文档的 `changes`，不另建日志。
+- **项目动态只由项目事实的 `changelog[]` 生成**，按日期倒序展示在项目详情页。文档的 `changes` 不生成动态条目，而是在文档详情页底部渲染「变更记录」区块。
+- 文档的 `changes` 末条日期参与派生文档页「最近更新」、项目最近更新时间与 sitemap `lastmod`；`date` 字段只作为「首次发布」展示，不参与最近时间计算。
+- 重大改动或架构重构才写入 `changelog[]`；小修小改记在对应文档的 `changes` 即可，不单独记动态。
 - 只改正文而不新增记录，不算一次发布级变更；日常错字修正可以合并进最近一条。
 
 ### 工程清单 `engineering/index.md`
