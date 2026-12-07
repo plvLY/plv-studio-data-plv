@@ -15,15 +15,6 @@ links:
   - type: repo
     label: 框架仓库
     url: https://gitee.com/plv-coding/plv-studio-framework
-engineeringRefs:
-  - category: models
-    id: project-state-model
-  - category: workflows
-    id: work-process
-  - category: practices
-    id: requirements-planning
-  - category: standards
-    id: content-contract
 stages:
   - id: requirements
     status: completed

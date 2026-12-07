@@ -12,8 +12,8 @@ projects/index.md                项目清单（正文表格即上线名单）
 projects/{slug}/index.md         项目事实（frontmatter 写字段，正文写概览/功能/架构）
 projects/{slug}/documents/*.md   项目文档正文（文件名即文档 id）
 skills.json                      能力与证据（可选）
-engineering/index.md             工程清单（frontmatter 写分类配置，正文表格即发布名单）
-engineering/{category}/*.md      工程内容正文（frontmatter 写元数据，文件名即内容 id）
+engineering/index.md             工程清单（frontmatter 写领域配置，正文表格即发布名单）
+engineering/{domain}/{topic}/*.md 工程内容正文（按领域/二级领域组织，可含三级目录）
 images/projects/{slug}/cover.*   项目封面
 images/                          头像、OG 图
 _headers                         数据站点缓存与安全响应头
@@ -21,14 +21,14 @@ _headers                         数据站点缓存与安全响应头
 
 ## 约定
 
-- **内容以 Markdown 为唯一事实源**：`projects/index.md`、项目 `index.md`、`documents/*.md`、`engineering/index.md`、`engineering/{category}/*.md` 都是手写文件；工程索引 JSON（`engineering/index.json`）与项目级 JSON（`index.json` / `project.json` / `changelog.json`）已全部废弃。
+- **内容以 Markdown 为唯一事实源**：`projects/index.md`、项目 `index.md`、`documents/*.md`、`engineering/index.md`、`engineering/{domain}/{topic}/*.md` 都是手写文件；工程索引 JSON（`engineering/index.json`）与项目级 JSON（`index.json` / `project.json` / `changelog.json`）已全部废弃。
 - 仍在使用的 JSON（`profile.json`、`skills.json`）必须包含 `schemaVersion`；`engineering/index.md` 清单也用 `"1.0"`。项目事实 md 用 `"2.0"`，其余清单 md 用 `"1.0"`。契约版本只接受 1.x、2.x、3.x。
 - `slug` 与文档 id 只能使用小写字母、数字和连字符。
 - **清单即发布名单**：列入 `projects/index.md` 表格的项目才会上线；列入项目 `index.md` 的 `documents[]` 的文档才会生成页面；列入 `engineering/index.md` 表格的工程内容才会生成页面。删除表格行或文档 id 即下线，无需改框架。
 - **一个事实只写一份**：项目事实只在项目 `index.md` 的 frontmatter，文档元信息只在文档 md 的 frontmatter；日期、作者、摘要、更新时间、项目动态由框架派生，不手工同步。
 - **本仓不提供保密能力**：数据站是静态托管，提交的文件对任何知道地址的人可直接下载。因此没有 `private` / `unlisted` 这类标记——敏感内容不要放进本仓。
 - 字段、枚举与校验规则以框架仓库的契约代码为准。
-- 工程内容的 id（文件名）发布后保持稳定，路径由 `分类/id` 派生；项目文档可自由重命名或删除，旧链接不做兼容。
+- 工程内容的 id（路径末段）发布后保持稳定；URL 由 `领域/id` 派生，二级/三级领域调整不影响链接。旧链接不做兼容。
 
 ## 项目数据
 
@@ -138,8 +138,8 @@ stages:
 
 ### 关联工程
 
-`engineeringRefs[]` 每项为 `{ category, id }`，指向 `engineering/index.md` 清单中已登记的内容，
-对应页面路径为 `/engineering/{category}/{id}/`。
+`engineeringRefs[]` 每项为 `{ domain, id }`，指向 `engineering/index.md` 清单中已登记的内容，
+对应页面路径为 `/engineering/{domain}/{id}/`。当前未使用，字段可省略。
 
 ### 项目动态（frontmatter 的 `changelog[]`）
 
@@ -196,38 +196,47 @@ npm run new:project -- <slug> --title "项目名称" [--type web]
 
 ## 工程内容
 
-工程内容放在 `engineering/` 目录，由框架在构建期读取并按分类渲染。
+工程内容放在 `engineering/` 目录，由框架在构建期读取并按领域渲染。
 
 ```
 engineering/
-├─ index.md                工程清单：frontmatter 写分类配置，正文表格即发布名单
-├─ workflows/              工作流程与开发流程
-├─ models/                 工程模型
-├─ practices/              实践方法
-└─ standards/              技术架构与规范
+├─ index.md                                 工程清单：frontmatter 写领域配置，正文表格即发布名单
+├─ {domain}/{topic}/*.md                    工程内容正文（二级领域按需建立）
+└─ {domain}/{topic}/{subtopic}/*.md         三级目录按需建立，不为分类完整而创建空目录
 ```
+
+四个一级领域固定（`id` / `order` / `nameZh` / `nameEn` / `summary` / `href` / `featuredLimit`）：
+
+| id | order | nameZh | nameEn |
+| :--- | :--- | :--- | :--- |
+| `product-project` | `"01"` | 需求与项目推进 | Product & Project Execution |
+| `software-design` | `"02"` | 软件设计与开发 | Software Design & Development |
+| `ai-agent` | `"03"` | AI 与 Agent 工程 | AI & Agent Engineering |
+| `quality-delivery` | `"04"` | 质量与交付 | Quality & Delivery |
 
 ### 清单 `engineering/index.md`
 
-frontmatter 包含 `schemaVersion`、可选 `intro`（首页工程预览的简介）与 `categories[]`。
-分类字段为 `id`、`name`、`nameEn`、`summary`、`href`、`order`、`featuredLimit`；
-`featuredLimit` 决定该分类在首页展示多少篇（默认 2）。
+frontmatter 包含 `schemaVersion`、可选 `intro` 与 `domains[]`。`domains[]` 必须恰好登记上述四个领域；
+`order` 是两位零填充字符串，写 YAML 时必须加引号（`order: "01"`）。
+`featuredLimit` 决定该领域在首页展示多少篇（默认 2）。
 
-正文表格是发布名单，格式与项目清单一致：
+正文表格是发布名单，路径为 2~4 段英文 slug：`领域/二级领域/[三级目录]/内容id`。
 
 ```markdown
 | 顺序 | 内容 | 说明 |
 | :---: | :--- | :--- |
-| 1 | `workflows/work-process` | 研发推进流程 |
+| 1 | `software-design/architecture/content-contract` | 数据与内容契约 |
 ```
 
-- 反引号内的 `分类/id` 即一条内容：`id` 必须与 `engineering/{category}/` 下的文件名一致。
 - **登记即发布**：写好 md 但不登记，即为草稿；删行即下线。
-- 同一分类内的行序即展示顺序（`order`），调整顺序 = 调整表格行。
+- 同一领域内的行序即展示顺序（`order`），调整顺序 = 调整表格行。
+- **表格允许 0 行**：此时工程模块只有领域骨架，页面显示友好空状态，不会报错。
+- 二级、三级领域由路径中间段派生，只用于分组展示，不进入 URL。
 
-### 内容 md `engineering/{category}/{id}.md`
+### 内容 md `engineering/{domain}/{topic}/[subtopic]/{id}.md`
 
-文件名即内容 id，`category` 由目录名确定，`title` 取正文第一个 `#`，`path` 与 `order` 由清单派生，都不用在 frontmatter 重复。正文结构完全自由，框架不校验章节。
+路径末段即内容 id，`domain` 取首段，`topics` 取中间段，`title` 取正文第一个 `#`，
+`order` 取清单行序，都不用在 frontmatter 重复。正文结构完全自由，框架不校验章节。
 
 frontmatter 字段：
 
@@ -235,9 +244,9 @@ frontmatter 字段：
 | --- | --- | --- |
 | `changes` | 是 | 变更记录，按日期升序，至少一条；`note` 手写 |
 | `summary` | 否 | 摘要，用于列表与首页；省略时取正文首段前 60 字 |
-| `scope` | 否 | 适用范围标签，如「交付前验证」 |
-| `steps` | 否 | 流程步骤标题列表，只写标题，说明写在正文里 |
-| `highlights` | 否 | 模型结构要点，必须能在正文里找到（构建期校验） |
+| `scope` | 否 | 适用范围标签 |
+
+`steps` 与 `highlights` 已废弃，所有内容统一用普通列表渲染。
 
 frontmatter 示例：
 
@@ -245,10 +254,8 @@ frontmatter 示例：
 ---
 summary: 推进工作的两层结构：日常推进的四个环节，以及项目推进的六个阶段。
 scope: 日常推进 + 项目推进
-steps:
-  - 目标与需求确认
 changes:
-  - date: 2026-11-27
+  - date: 2026-12-07
     note: 首次发布，明确工作流程的四个推进环节。
 ---
 # 内容标题
@@ -261,6 +268,7 @@ changes:
 - 最近更新时间由 `changes` 末条推导，不在数据里手填，避免正文改了而日期没改。
 - 只改正文而不新增记录，不算一次发布级变更：动态流不出现该次修订，最近更新时间也不变。
 - 站点自身的开发事件（模块上线、界面改造等）不属于工程内容，记录在项目模块的动态里，不写入 `changes`。
+- 0 篇内容时动态流为空，变更记录页显示友好空状态。
 
 ### 添加内容
 
@@ -268,11 +276,12 @@ changes:
 
 ```bash
 cd ../plv-studio-framework
-npm run new:content -- <category> <slug> [--title "标题"] [--summary "一句话摘要"]
+npm run new:content -- <domain> <topic[/subtopic]> <slug> [--title "标题"] [--summary "一句话摘要"]
 ```
 
-`category` 取值 `workflows` / `models` / `practices` / `standards`。脚本会生成内容 md（frontmatter 含
-`summary` 与首条 `changes`），并把 `分类/id` 插入 `engineering/index.md` 表格的同分类末尾。
+`domain` 取值为上表四个 id；`topic` 是二级领域英文 slug，可再追加一段三级 slug。
+脚本会从 `engineering/index.md` 读取领域列表校验输入，生成内容 md（frontmatter 含 `summary`
+与首条 `changes`），并把 `领域/二级/[三级]/id` 插入清单表格。
 
 补齐正文后运行 `npm run validate:data`。
 

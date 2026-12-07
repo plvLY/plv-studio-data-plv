@@ -1,48 +1,43 @@
 ---
 schemaVersion: "1.0"
-intro: 工程模块记录 PLV Studio 在项目研发中做过的取舍，以及从这些取舍里沉淀出来的可复用方法。
-categories:
-  - id: workflows
-    name: 工程流程
-    nameEn: Engineering Workflows
-    summary: 推进节奏：事情按什么顺序推进，每一步交什么产出物。
-    href: /engineering/workflows/
-    order: 1
+intro: 工程模块记录研发中总结出的通用工程体系与规范，内容持续沉淀中。
+domains:
+  - id: product-project
+    order: "01"
+    nameZh: 需求与项目推进
+    nameEn: Product & Project Execution
+    summary: 需求分析、规划与项目推进的方法。
+    href: /engineering/product-project/
     featuredLimit: 2
-  - id: models
-    name: 工程模型
-    nameEn: Engineering Models
-    summary: 概念定义：状态、阶段、交付形态这类概念该怎么划分、怎么取舍。
-    href: /engineering/models/
-    order: 2
+  - id: software-design
+    order: "02"
+    nameZh: 软件设计与开发
+    nameEn: Software Design & Development
+    summary: 架构设计、开发与工程规范。
+    href: /engineering/software-design/
     featuredLimit: 2
-  - id: practices
-    name: 实践方法
-    nameEn: Engineering Practices
-    summary: 执行手法：具体任务怎么做，以及什么时候该换做法。
-    href: /engineering/practices/
-    order: 3
+  - id: ai-agent
+    order: "03"
+    nameZh: AI 与 Agent 工程
+    nameEn: AI & Agent Engineering
+    summary: AI 应用与 Agent 系统的工程实现。
+    href: /engineering/ai-agent/
     featuredLimit: 2
-  - id: standards
-    name: 技术架构与规范
-    nameEn: Technical Architecture & Standards
-    summary: 约束边界：什么必须遵守，为什么这么定，以及什么时候可以偏离。
-    href: /engineering/standards/
-    order: 4
+  - id: quality-delivery
+    order: "04"
+    nameZh: 质量与交付
+    nameEn: Quality & Delivery
+    summary: 测试、质量保障、构建与交付。
+    href: /engineering/quality-delivery/
     featuredLimit: 2
 ---
 # 工程内容清单
 
-本清单是工程模块的发布名单：只有登记在表格里的内容才会生成页面、进入动态流。同一分类内的行序即展示顺序，删行即下线；写好正文但不登记，即为草稿。
+本清单是工程模块的发布名单：只有登记在表格里的内容才会生成页面、进入动态流。
+同一领域内的行序即展示顺序，删行即下线；写好正文但不登记，即为草稿。
+
+路径格式：`领域/二级领域/[三级目录]/内容id`（2~4 段，均为英文 slug）。
+二级、三级目录按需建立，不为分类完整而创建空目录。
 
 | 顺序 | 内容 | 说明 |
 | :---: | :--- | :--- |
-| 1 | `workflows/work-process` | 研发推进流程 |
-| 2 | `models/project-state-model` | 项目状态与阶段模型 |
-| 3 | `models/delivery-form` | 交付形态判定 |
-| 4 | `practices/requirements-planning` | 需求拆解与规划 |
-| 5 | `practices/agent-workflow` | Agent 工作流设计 |
-| 6 | `practices/testing-quality` | 测试与质量验证 |
-| 7 | `practices/troubleshooting` | 问题排查与优化 |
-| 8 | `standards/architecture-conventions` | 系统架构与技术约定 |
-| 9 | `standards/content-contract` | 数据与内容契约 |

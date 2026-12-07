@@ -13,19 +13,19 @@ changes:
 
 ## 背景与问题
 
-本站要同时容纳项目事实、项目文档与工程方法三类内容。早期项目侧用 JSON 存元信息、用 Markdown 存正文，同一个日期或标题要写两遍，实际出现过漂移。现在项目侧改为 Markdown 唯一事实源，JSON 只在站点级配置与工程索引中保留。
+本站同时容纳项目事实、项目文档与工程方法三类内容。早期项目侧用 JSON 存元信息、用 Markdown 存正文，同一个日期或标题要写两遍，实际出现过漂移。现在三类内容统一以 Markdown 为唯一事实源，JSON 只保留站点级配置。
 
-> 内容型的通用方法（数据与展示分离、契约先行、标识稳定、单一事实来源）见[数据与内容契约](/engineering/standards/content-contract/)，本文只写本站的具体取值与规则。
+> 内容型的通用方法沉淀在工程模块；本文只写本站的具体取值与规则，不收录通用方法正文。
 
 ## 过程与取舍
 
-先划分哪些数据需要结构化查询、哪些只是正文：站点级配置字段少且稳定，保留 JSON；项目事实与文档需要作者频繁修改，改为 Markdown 模板；工程内容本身是通用方法，沿用已有的索引 + 正文结构。
+先划分哪些数据需要结构化查询、哪些只是正文：站点级配置字段少且稳定，保留 JSON；项目事实与文档需要作者频繁修改，改为 Markdown 模板；工程内容本身是通用方法，采用清单登记 + 正文按领域组织的结构。
 
 > **取舍**：项目级 JSON 全部废弃，放弃「在 JSON 里集中改字段」的便利，换取改一处即生效、不再出现静默不一致。校验与派生放在框架构建期，数据仓不跑脚本。
 
 ## 结论
 
-项目事实写在 `projects/{slug}/index.md`，项目文档写在 `projects/{slug}/documents/*.md`，模板字段在 frontmatter 中声明；工程内容继续用 `engineering/index.json` 加分类目录下的 Markdown；框架在构建期读取、校验、派生，不写回数据仓。
+项目事实写在 `projects/{slug}/index.md`，项目文档写在 `projects/{slug}/documents/*.md`，模板字段在 frontmatter 中声明；工程内容用 `engineering/index.md` 清单登记发布名单，正文按领域目录组织；框架在构建期读取、校验、派生，不写回数据仓。
 
 <!-- more -->
 
@@ -41,11 +41,11 @@ plv-studio-data-plv/
 │       ├── index.md              项目事实（按模板写）
 │       └── documents/*.md        项目文档正文
 └── engineering/
-    ├── index.json                工程内容索引（含每篇的变更记录）
-    └── {category}/*.md           工程内容正文
+    ├── index.md                  工程清单：frontmatter 写领域配置，正文表格即发布名单
+    └── {domain}/{topic}/*.md     工程内容正文（按需建立，初始可为空）
 ```
 
-**文件存在即公开**：列入目录的文档会生成页面，草稿放在 `_drafts/` 下不生成页面。项目清单由框架扫描 `projects/*/index.md` 得到，不再手工维护。
+**清单即发布名单**：列入 `engineering/index.md` 表格的内容才会生成页面；草稿写好正文但不登记。项目清单由框架扫描 `projects/*/index.md` 得到，不再手工维护。
 
 ### 项目文档模板
 
@@ -79,31 +79,27 @@ frontmatter 承载结构化字段：`slug`、`code`、`title`、`type`、`status
 - 站点自身的开发事件（模块上线、界面改造等）写入对应文档的 `changes`，不另建日志。
 - 只改正文而不新增记录，不算一次发布级变更；日常错字修正可以合并进最近一条。
 
-### 工程索引 `engineering/index.json`
+### 工程清单 `engineering/index.md`
 
-| 字段 | 说明 |
-| :--- | :--- |
-| `schemaVersion` | 契约版本 `2.0` |
-| `intro` | 工程模块简介 |
-| `categories[]` | 四个内容分类，含 `id` / `name` / `nameEn` / `summary` / `href` / `order` / `featuredLimit` |
-| `items[]` | 工程内容条目 |
+frontmatter 的 `domains[]` 登记四个固定一级领域：`id` / `order`（字符串 `"01"`~`"04"`）/ `nameZh` / `nameEn` / `summary` / `href` / `featuredLimit`。正文表格是发布名单，路径格式 `领域/二级领域/[三级目录]/内容id`（2~4 段英文 slug）；表格允许 0 行，此时页面显示友好空状态。
 
-`items[]` 字段：`id`、`title`、`category`、`summary`、`path`、`status`、`order`、`scope`、`steps[]`、`highlights[]`、`changes[]`。
+内容条目字段：`id`、`title`、`domain`、`summary`、`path`、`status`、`order`、`scope`、`topics[]`、`changes[]`。`steps` 与 `highlights` 已废弃，统一用普通列表。
 
-以下字段由框架推导，不在数据里填写：`updatedAt` 取最后一条变更记录的日期；是否进首页分区由分类的 `featuredLimit` 与内容 `order` 决定。
+以下字段由框架推导：`updatedAt` 取最后一条变更记录日期；`topics` 取路径中间段，只用于展示不进入 URL；是否进首页分区由领域的 `featuredLimit` 与内容 `order` 决定。
 
 ### 工程校验规则
 
 | 编号 | 规则 |
 | :--- | :--- |
-| ENG-01 | 缺失字段、错误分类、无效路径在内容校验和构建阶段报错 |
+| ENG-01 | 缺失字段、错误领域、无效路径在内容校验和构建阶段报错 |
 | ENG-02 | 重复 id、重复路径、重复排序值在内容校验和构建阶段报错 |
-| ENG-03 | 分类卡片和项目关联只允许指向已发布内容或有效工程页面 |
+| ENG-03 | 领域卡片只允许指向有效工程页面 |
 | ENG-04 | 已发布正文必须存在，一级标题需与索引标题一致 |
-| ENG-05 | 模型要点在正文中不存在时在构建阶段报错，避免卡片展示过期要点 |
 | ENG-06 | 工程正文中出现站点专名时，所在小节标题必须含「示例」二字 |
 | ENG-07 | 工程正文中不得出现本站数据契约的字段名与枚举值 |
-| ENG-08 | 每篇工程文档必须至少有一个取舍小节，且写明放弃了什么 |
+| ENG-08 | 每篇工程文档必须至少有一个取舍标记块，且写明放弃了什么 |
+
+> ENG-05 随 `highlights` 一并废弃。
 
 项目侧校验覆盖：模板必填字段、`stage` 枚举、文档 id 唯一、一级标题一致、摘要标记位置、`changes` 日期升序、阶段顺序与状态组合、图片可达。
 
