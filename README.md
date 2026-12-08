@@ -42,8 +42,6 @@ schemaVersion: "1.0"
 ---
 # 项目清单
 
-<!-- more -->
-
 | 顺序 | 项目 slug | 说明 |
 | :---: | :--- | :--- |
 | 1 | `plv-studio` | PLV Studio 官网的研发过程，作为第一个展示项目 |
@@ -51,7 +49,7 @@ schemaVersion: "1.0"
 
 新增项目改这一张表即可：追加一行、调整顺序或删行。表格顺序即展示顺序，删行即下线。
 
-> 表中的 `<!-- more -->` 用于生成清单摘要，不会渲染到页面。这个标记写在普通正文里会被部分编辑器过滤，请只在代码块中复制。
+> 清单只解析表格行，正文不参与摘要生成，不需要写摘要标记。
 
 ### 项目事实 `projects/{slug}/index.md`
 
@@ -166,18 +164,11 @@ frontmatter 字段：
 | --- | --- | --- |
 | `stage` | 是 | `requirements` / `design` / `development` / `testing` / `delivery` / `iteration` |
 | `date` | 否 | 缺省取首条 `changes[].date` |
-| `summary` | 否 | 缺省从正文摘要标记之前的内容派生 |
+| `summary` | 否 | 缺省取正文首段前 60 字 |
 | `order` | 否 | 缺省按 `documents[]` 顺序 |
 | `changes` | 否 | 至少一条，`note` 手写 |
 
-摘要标记是 HTML 注释，可放在正文任意位置（通常在导语或结论之后）；标记之前的正文作为列表摘要，
-标记本身不渲染到页面。不需要摘要截断时也可以不写。
-
-```markdown
-<!-- more -->
-```
-
-> 这个标记写在普通正文里会被部分编辑器过滤，请只在代码块中复制。正文里用「摘要标记」指代即可。
+摘要取 `summary` 字段；没有时由框架从正文首段派生（截 60 字）。正文里不需要写任何摘要标记。
 
 ### 添加项目
 
@@ -235,7 +226,10 @@ frontmatter 包含 `schemaVersion`、可选 `intro` 与 `domains[]`。`domains[]
 ### 内容 md `engineering/{domain}/{topic}/[subtopic]/{id}.md`
 
 路径末段即内容 id，`domain` 取首段，`topics` 取中间段，`title` 取正文第一个 `#`，
-`order` 取清单行序，都不用在 frontmatter 重复。正文结构完全自由，框架不校验章节。
+`order` 取清单行序，都不用在 frontmatter 重复。
+
+**正文完全自由**：框架只校验清单与 frontmatter（字段、领域、路径、变更记录、唯一性），
+不校验正文格式——标题层级、取舍标记、站点专名、站内链接写法都不做检查。正文写什么、怎么写由作者决定。
 
 frontmatter 字段：
 
