@@ -15,7 +15,7 @@ summary: 面向个人使用的网站访问统计与站点管理系统，统计 P
 owner: 吖飘
 startedAt: 2026-11-05
 releasedAt: 2026-11-19
-cover: /images/project-preview.svg
+cover: /images/projects/site-monitor/cover.png
 stages:
   - id: requirements
     status: completed
