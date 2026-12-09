@@ -62,6 +62,8 @@ frontmatter 只写机器需要的字段，其余全部由框架派生或由正�
 | `summary` | 列表摘要与 SEO 描述 |
 | `type` / `featured` | 类型与是否进首页精选 |
 | `archived` | 归档标记，可选，缺省 `false`；与生命周期分离 |
+| `paused` | 暂缓标记，可选，缺省 `false`；暂时阻断转做其他项目时置 `true` |
+| `pausedAt` / `pauseReason` | 暂缓日期与原因，可选；`paused: true` 时建议填写 |
 | `techStack` | 技术栈（至少 1 项） |
 | `owner` | 负责人 |
 | `startedAt` / `releasedAt` | 开始与交付日期；未交付写 `null` |
@@ -91,6 +93,8 @@ frontmatter 只写机器需要的字段，其余全部由框架派生或由正�
 | `operating` | 已进入运行与迭代阶段，无持续迭代活动 |
 | `iterating` | 运行与迭代阶段进行中，有持续开发或维护 |
 | `archived` | `archived: true`，优先级最高，不改变阶段数据 |
+
+**暂缓项目**：`paused: true` 不改变阶段数据，也不改变派生的生命周期状态。展示层统一覆盖为「暂缓」：卡片从「在研」区移出、筛选单独成档「暂缓」、详情页显示暂缓日期与原因。恢复时删除 `paused` 及配套字段即可，阶段进度与历史日期全部保留。`archived` 与 `paused` 不能同时为 `true`。
 
 当前有效阶段 = 唯一的 `in_progress` 阶段；没有进行中阶段时，取最后一个已完成阶段之后的首个有效待执行阶段（`skipped` / `not_applicable` 跳过）。多个 `in_progress` 阶段视为数据异常，构建期报错。
 

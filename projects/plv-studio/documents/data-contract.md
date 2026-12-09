@@ -14,6 +14,8 @@ changes:
     note: 工程模块取消正文格式校验，只校验清单与 frontmatter；同步校正校验规则说明。
   - date: 2026-12-08
     note: 按《文档格式规范》迁移为规范标准文档骨架，事实内容保持不变。
+  - date: 2026-12-09
+    note: 补充暂缓管理属性 paused 的字段与语义说明。
 ---
 # 数据契约与检查
 
@@ -75,7 +77,9 @@ plv-studio-data-plv/
 
 位置：`projects/{slug}/index.md`
 
-frontmatter 只写作者必须手写的字段：`type`、`featured`、`owner`、`startedAt`、`releasedAt`、`cover`、`stages[]`、`links[]`、`documents[]`、`changelog[]`。以下字段由框架派生，不写：`slug`（取目录名）、`title`（取正文 h1）、`status`（从 stages 推导）、`updatedAt`（取最近动态日期）；`code` / `techStack` / `tags` 已废弃。
+frontmatter 只写作者必须手写的字段：`type`、`featured`、`owner`、`startedAt`、`releasedAt`、`cover`、`stages[]`、`links[]`、`documents[]`、`changelog[]`，以及可选的管理属性 `archived`、`paused`、`pausedAt`、`pauseReason`。以下字段由框架派生，不写：`slug`（取目录名）、`title`（取正文 h1）、`status`（从 stages 推导）、`updatedAt`（取最近动态日期）；`code` / `techStack` / `tags` 已废弃。
+
+`paused` 是暂时阻断的管理属性，与生命周期分离：置 `true` 时展示层覆盖为「暂缓」，阶段与日期全部保留，恢复时删掉即可。`archived` 与 `paused` 不能同时为 `true`。
 
 阶段 `stages[]` 采用增量写法：只登记有动作的段，未写的段由框架按固定六段补齐；名称由框架按 id 提供，数据里不写名称。**阶段只在这里写一次**，正文不重复列阶段。
 

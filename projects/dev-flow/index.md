@@ -5,6 +5,9 @@ featured: false
 techStack:
   - Java
 owner: 吖飘
+paused: true
+pausedAt: 2026-12-09
+pauseReason: 先完成相关功能组件化，再集成开发
 startedAt: 2026-12-08
 releasedAt: null
 cover: /images/project-preview.svg
