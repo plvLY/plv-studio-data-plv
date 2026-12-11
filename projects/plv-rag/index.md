@@ -15,13 +15,33 @@ releasedAt: null
 cover: /images/project-preview.svg
 links: []
 documents:
-  - product-requirements
+  - project-overview
+  - system-architecture
+  - system-design
+  - deployment-and-api-design
+  - development-plan
 stages:
   - id: requirements
-    status: in_progress
+    status: completed
     startedAt: 2026-12-09
+    completedAt: 2026-12-09
+    summary: 完成项目定位、功能范围、技术约束与 PLV DevFlow 集成边界定义。
+  - id: design
+    status: completed
+    startedAt: 2026-12-09
+    completedAt: 2026-12-09
+    summary: 完成总体架构、详细设计与部署/接口设计，确定模块化单体、统一 Knowledge Core 及 REST API/MCP 契约。
+  - id: development
+    status: in_progress
+    startedAt: 2026-12-11
     completedAt: null
-    summary: 定义知识服务定位、功能范围、技术约束与 PLV DevFlow 集成边界。
+    summary: 进入编码实现，搭建后端工程基线并推进文档处理、知识索引、混合检索与 RAG 问答核心链路。
+  - id: iteration
+    status: not_applicable
+    startedAt: null
+    completedAt: null
+    summary: 软件交付项目，交付后不单设运行与迭代阶段。
+
 changelog:
   - date: 2026-12-09
     title: 项目启动
@@ -31,6 +51,14 @@ changelog:
     title: 定位调整
     type: architecture-change
     note: 增加 REST API、MCP 与 PLV DevFlow 集成要求，厘清知识服务与研发工作流的职责边界。
+  - date: 2026-12-09
+    title: 需求分析阶段完成
+    type: stage-completed
+    note: 需求文档定稿，明确功能清单、技术约束、验收标准与六段建设阶段。
+  - date: 2026-12-09
+    title: 系统方案设计阶段完成
+    type: stage-completed
+    note: 完成总体架构、详细设计及部署与接口设计；确定模块化单体、统一 Knowledge Core、REST API/MCP 接口契约与 Docker 部署方案，S1 设计任务收尾。
 ---
 # PLV 智能知识库问答系统
 
@@ -41,6 +69,8 @@ changelog:
 个人研发过程中的技术规范、架构设计、项目文档与问题解决方案分散在不同项目中。传统文件管理缺少统一检索入口，关键词搜索难以理解自然语言问题，AI 对话也缺少稳定可复用的知识上下文。
 
 本项目建设一套 RAG 知识服务：集中管理研发文档，完成解析、切分与向量化，提供混合检索与智能问答，回答保留来源引用。系统可独立运行，也可作为知识服务组件接入 PLV DevFlow。
+
+**当前进度**：S1 设计阶段已完成，现已进入代码开发阶段（自 2026-12-11 起）。当前围绕后端工程基线、文档处理与知识索引、混合检索、RAG 问答及来源引用等核心链路编码；REST API/MCP 接口与 Docker 部署按已定稿契约推进，后续优先验证 PostgreSQL + pgvector、zhparser、HNSW 与异步任务机制。
 
 ## 核心功能
 

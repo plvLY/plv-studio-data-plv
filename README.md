@@ -171,8 +171,33 @@ frontmatter 字段：
 | `summary` | 否 | 缺省取正文首段前 60 字 |
 | `order` | 否 | 缺省按 `documents[]` 顺序 |
 | `changes` | 否 | 至少一条，`note` 手写 |
+| `progressSource` | 否 | `true` 表示这篇文档是项目开发进度的数据源；缺省 `false` |
+| `progressPhases` | 否 | 计入进度的阶段与权重，如 `- id: S0` / `weight: 10`；缺省按出现的阶段等权 |
 
 摘要取 `summary` 字段；没有时由框架从正文首段派生（截 60 字）。正文里不需要写任何摘要标记。
+
+#### 开发进度数据源
+
+标记 `progressSource: true` 且 `stage: development` 的文档会被框架解析为开发进度源；项目没有这类文档时页面不显示进度条，旧项目不受影响。
+
+任务表需包含 `任务ID` 与 `状态` 两列，任务 ID 格式为 `S0-01` / `M1-02` 等。状态值推荐 `pending` / `in_progress` / `completed`，也兼容「未开始 / 进行中 / 已完成」。`in_progress` 不计入完成数。
+
+```yaml
+progressSource: true
+progressPhases:
+  - id: S0
+    weight: 10
+  - id: M1
+    weight: 55
+```
+
+```markdown
+| 任务ID | 任务内容 | 依赖 | 优先级 | 状态 | 验收标准 |
+|---|---|---|---|---|---|
+| S0-01 | 初始化项目结构 | 无 | P0 | completed | 项目可编译 |
+```
+
+阶段完成率 = 该阶段 `completed` 任务数 / 该阶段任务总数；总进度 = 各阶段完成率按权重求和 / 权重之和。
 
 ### 添加项目
 

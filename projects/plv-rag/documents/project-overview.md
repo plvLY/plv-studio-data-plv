@@ -1,16 +1,13 @@
 ---
 stage: requirements
-date: 2026-12-09
-order: 1
 summary: 定义智能知识库问答系统的项目定位、功能需求、技术约束、使用场景及验收标准，并明确作为 PLV DevFlow 可复用知识服务组件的集成要求。
 changes:
   - date: 2026-12-09
     note: 初始版本，定义智能知识库问答系统的核心功能与技术范围。
   - date: 2026-12-09
     note: 调整产品定位，增加 REST API、MCP 及 PLV DevFlow 集成要求，明确知识服务与研发工作流的职责边界。
-  - date: 2026-12-09
-    note: 迁入 PLV Studio 项目文档，按站点契约补齐 frontmatter，正文内容保持不变。
 ---
+
 # PLV 智能知识库问答系统需求文档
 
 ## 1. 项目背景
