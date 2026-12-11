@@ -66,8 +66,8 @@ changes:
 
 | 任务ID | 任务内容 | 依赖 | 优先级 | 状态 | 验收标准 |
 |---|---|---|---|---|---|
-| S0-01 | 初始化 Maven 单模块 Spring Boot 项目结构，包名 `plv.rag`，搭建 `backend/`、`frontend/`、`deploy/`、`scripts/` 目录 | 无 | P0 | in_progress | 项目可编译，Spring Boot 应用可启动 |
-| S0-02 | 配置 Docker Compose 部署：`plv-rag-web` (Nginx)、`plv-rag-api` (Spring Boot)、`plv-rag-postgres` (PostgreSQL + pgvector) | S0-01 | P0 | pending | `docker compose up` 能完整启动三个容器，网络互通 |
+| S0-01 | 初始化 Maven 单模块 Spring Boot 项目结构，包名 `plv.rag`，搭建 `backend/`、`frontend/`、`deploy/`、`scripts/` 目录 | 无 | P0 | completed | 项目可编译，Spring Boot 应用可启动 |
+| S0-02 | 配置 Docker Compose 部署：`plv-rag-web` (Nginx)、`plv-rag-api` (Spring Boot)、`plv-rag-postgres` (PostgreSQL + pgvector) | S0-01 | P0 | in_progress | `docker compose up` 能完整启动三个容器，网络互通 |
 | S0-03 | PostgreSQL 数据库初始化：创建 pgvector 扩展、中文分词扩展（zhparser 验证）、基础数据库连接配置 | S0-02 | P0 | pending | 数据库可连接，pgvector 可用，中文检索扩展验证通过 |
 | S0-04 | 配置环境变量与 `.env.example`：数据库、模型服务（LLM/Embedding）、API Token、存储路径等 `PLV_RAG_*` 前缀变量 | S0-01 | P0 | pending | 环境变量注入正常，敏感密钥不进入代码仓库 |
 | S0-05 | 配置 Spring Profiles（dev/test/prod）及应用配置类，统一管理配置优先级和默认值 | S0-01 | P0 | pending | 不同环境下配置正确加载，无硬编码环境专属配置 |

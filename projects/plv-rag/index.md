@@ -59,6 +59,10 @@ changelog:
     title: 系统方案设计阶段完成
     type: stage-completed
     note: 完成总体架构、详细设计及部署与接口设计；确定模块化单体、统一 Knowledge Core、REST API/MCP 接口契约与 Docker 部署方案，S1 设计任务收尾。
+  - date: 2026-12-11
+    title: 开发任务计划定稿
+    type: stage-completed
+    note: 按 S0～M4 拆分开发任务与验收标准；DevFlow 尚未开发，M4 调整为质量完善与独立运行验证，REST API 与 MCP 仅保留预留接口。项目同步进入开发实现阶段。
 ---
 # PLV 智能知识库问答系统
 
