@@ -67,10 +67,10 @@ changes:
 | 任务ID | 任务内容 | 依赖 | 优先级 | 状态 | 验收标准 |
 |---|---|---|---|---|---|
 | S0-01 | 初始化 Maven 单模块 Spring Boot 项目结构，包名 `plv.rag`，搭建 `backend/`、`frontend/`、`deploy/`、`scripts/` 目录 | 无 | P0 | completed | 项目可编译，Spring Boot 应用可启动 |
-| S0-02 | 配置 Docker Compose 部署：`plv-rag-web` (Nginx)、`plv-rag-api` (Spring Boot)、`plv-rag-postgres` (PostgreSQL + pgvector) | S0-01 | P0 | in_progress | `docker compose up` 能完整启动三个容器，网络互通 |
-| S0-03 | PostgreSQL 数据库初始化：创建 pgvector 扩展、中文分词扩展（zhparser 验证）、基础数据库连接配置 | S0-02 | P0 | pending | 数据库可连接，pgvector 可用，中文检索扩展验证通过 |
-| S0-04 | 配置环境变量与 `.env.example`：数据库、模型服务（LLM/Embedding）、API Token、存储路径等 `PLV_RAG_*` 前缀变量 | S0-01 | P0 | pending | 环境变量注入正常，敏感密钥不进入代码仓库 |
-| S0-05 | 配置 Spring Profiles（dev/test/prod）及应用配置类，统一管理配置优先级和默认值 | S0-01 | P0 | pending | 不同环境下配置正确加载，无硬编码环境专属配置 |
+| S0-02 | 配置 Docker Compose 部署：`plv-rag-web` (Nginx)、`plv-rag-api` (Spring Boot)、`plv-rag-postgres` (PostgreSQL + pgvector) | S0-01 | P0 | completed | `docker compose up` 能完整启动三个容器，网络互通 |
+| S0-03 | PostgreSQL 数据库初始化：创建 pgvector 扩展、中文分词扩展（zhparser 验证）、基础数据库连接配置 | S0-02 | P0 | completed | 数据库可连接，pgvector 可用，中文检索扩展验证通过 |
+| S0-04 | 配置环境变量与 `.env.example`：数据库、模型服务（LLM/Embedding）、API Token、存储路径等 `PLV_RAG_*` 前缀变量 | S0-01 | P0 | completed | 环境变量注入正常，敏感密钥不进入代码仓库 |
+| S0-05 | 配置 Spring Profiles（dev/test/prod）及应用配置类，统一管理配置优先级和默认值 | S0-01 | P0 | completed | 不同环境下配置正确加载，无硬编码环境专属配置 |
 
 ## 4. 阶段 M1：核心知识服务
 
@@ -78,29 +78,29 @@ changes:
 
 | 任务ID | 任务内容 | 依赖 | 优先级 | 状态 | 验收标准 |
 |---|---|---|---|---|---|
-| M1-01 | 设计并实现 `documents`、`document_versions` 数据表及 JPA/JDBC 实体类 | S0-03 | P0 | pending | 文档主记录和版本记录可持久化，支持软删除 |
-| M1-02 | 实现文档导入接口：支持 Markdown、TXT、PDF 格式上传，文件校验（大小、扩展名、MIME 类型），保存原始文件 | M1-01 | P0 | pending | 支持约定格式文档导入，上传返回 `documentId` 和 `taskId` |
-| M1-03 | 实现文档去重与幂等导入：基于文件 Hash 判断内容变化，避免重复索引 | M1-01 | P0 | pending | 重复导入不产生重复知识数据，内容未变化时不重复处理 |
-| M1-04 | 实现文档更新流程：创建新版本、新版本独立处理、索引成功后原子切换活动版本 | M1-02 | P0 | pending | 新版本失败时旧版本继续可检索，切换保证版本指针一致性 |
-| M1-05 | 实现文档删除流程：标记删除中、排除检索、异步清理版本/Chunk/向量/原始文件、失败重试 | M1-01 | P0 | pending | 删除状态文档不出现在检索结果，清理失败可重试，数据库与文件清理一致 |
-| M1-06 | 实现文档查询接口：文档分页查询、文档详情、版本列表 | M1-01 | P0 | pending | 可查询文档列表、详情及历史版本 |
+| M1-01 | 设计并实现 `documents`、`document_versions` 数据表及 JPA/JDBC 实体类 | S0-03 | P0 | completed | 文档主记录和版本记录可持久化，支持软删除 |
+| M1-02 | 实现文档导入接口：支持 Markdown、TXT、PDF 格式上传，文件校验（大小、扩展名、MIME 类型），保存原始文件 | M1-01 | P0 | completed | 支持约定格式文档导入，上传返回 `documentId` 和 `taskId` |
+| M1-03 | 实现文档去重与幂等导入：基于文件 Hash 判断内容变化，避免重复索引 | M1-01 | P0 | completed | 重复导入不产生重复知识数据，内容未变化时不重复处理 |
+| M1-04 | 实现文档更新流程：创建新版本、新版本独立处理、索引成功后原子切换活动版本 | M1-02 | P0 | completed | 新版本失败时旧版本继续可检索，切换保证版本指针一致性 |
+| M1-05 | 实现文档删除流程：标记删除中、排除检索、异步清理版本/Chunk/向量/原始文件、失败重试 | M1-01 | P0 | completed | 删除状态文档不出现在检索结果，清理失败可重试，数据库与文件清理一致 |
+| M1-06 | 实现文档查询接口：文档分页查询、文档详情、版本列表 | M1-01 | P0 | completed | 可查询文档列表、详情及历史版本 |
 
 ### 4.2 文档处理模块（Processing）
 
 | 任务ID | 任务内容 | 依赖 | 优先级 | 状态 | 验收标准 |
 |---|---|---|---|---|---|
-| M1-07 | 实现文档解析器：Markdown、TXT、PDF 内容提取，保留标题层级、代码块、表格及上下文关系 | M1-01 | P0 | pending | 支持格式文档解析成功率 100%（针对明确支持的测试集） |
-| M1-08 | 实现内容清洗：去除无效内容和格式噪声 | M1-07 | P0 | pending | 清洗后内容无明显噪声，保留有效知识 |
-| M1-09 | 实现 Chunk 切分：基于文档结构切分，保存标题路径和来源定位信息，记录切分策略及版本 | M1-08 | P0 | pending | Chunk 能追溯到原始文档及具体段落，支持 Markdown 标题定位 |
-| M1-10 | 实现 `document_chunks` 表及全文检索字段（`tsvector` + GIN 索引） | M1-09 | P0 | pending | Chunk 数据可持久化，中文关键词检索字段可用 |
+| M1-07 | 实现文档解析器：Markdown、TXT、PDF 内容提取，保留标题层级、代码块、表格及上下文关系 | M1-01 | P0 | completed | 支持格式文档解析成功率 100%（针对明确支持的测试集） |
+| M1-08 | 实现内容清洗：去除无效内容和格式噪声 | M1-07 | P0 | completed | 清洗后内容无明显噪声，保留有效知识 |
+| M1-09 | 实现 Chunk 切分：基于文档结构切分，保存标题路径和来源定位信息，记录切分策略及版本 | M1-08 | P0 | completed | Chunk 能追溯到原始文档及具体段落，支持 Markdown 标题定位 |
+| M1-10 | 实现 `document_chunks` 表及全文检索字段（`tsvector` + GIN 索引） | M1-09 | P0 | completed | Chunk 数据可持久化，中文关键词检索字段可用 |
 
 ### 4.3 知识索引模块（Indexing）
 
 | 任务ID | 任务内容 | 依赖 | 优先级 | 状态 | 验收标准 |
 |---|---|---|---|---|---|
-| M1-11 | 集成云端 Embedding API：配置供应商、API 地址、模型名称、密钥，支持模型切换 | S0-04 | P0 | pending | 可调用云端 Embedding 生成向量，密钥安全保存不暴露 |
-| M1-12 | 实现 `knowledge_embeddings` 表：保存 Chunk 向量，关联索引代际，`(chunk_id, generation_id)` 唯一约束 | M1-10 | P0 | pending | 向量可持久化，同一 Chunk 在一个索引代际中只有一个 Embedding |
-| M1-13 | 实现索引代际管理：`knowledge_index_generations`、`knowledge_index_config` 表，支持 BUILDING/READY/ACTIVE/FAILED/RETIRED 状态 | M1-12 | P0 | pending | 索引代际可切换，新旧代际并存期间旧代际继续提供检索 |
+| M1-11 | 集成云端 Embedding API：配置供应商、API 地址、模型名称、密钥，支持模型切换 | S0-04 | P0 | completed | 可调用云端 Embedding 生成向量，密钥安全保存不暴露 |
+| M1-12 | 实现 `knowledge_embeddings` 表：保存 Chunk 向量，关联索引代际，`(chunk_id, generation_id)` 唯一约束 | M1-10 | P0 | completed | 向量可持久化，同一 Chunk 在一个索引代际中只有一个 Embedding |
+| M1-13 | 实现索引代际管理：`knowledge_index_generations`、`knowledge_index_config` 表，支持 BUILDING/READY/ACTIVE/FAILED/RETIRED 状态 | M1-12 | P0 | completed | 索引代际可切换，新旧代际并存期间旧代际继续提供检索 |
 | M1-14 | 实现索引构建与重建：新代际构建期间旧代际继续服务，构建成功后原子切换，失败时旧代际不受影响 | M1-13 | P0 | pending | 索引代际切换避免新旧模型向量混合检索，重建期间不提供不完整索引 |
 
 ### 4.4 知识检索模块（Retrieval）
@@ -160,6 +160,7 @@ REST API 与 MCP 作为预留集成接口，供未来外部系统（包括后续
 | M3-06 | 实现系统接口：健康检查、系统基本信息（不返回敏感信息） | M3-02 | P0 | pending | 健康检查可匿名访问，系统信息不暴露密钥 |
 | M3-07 | 实现 MCP 服务：Streamable HTTP 传输，`/mcp` 端点，Bearer Token 认证，三个工具（knowledge_search/knowledge_query/knowledge_get_context） | M1-18, M1-20 | P1 | pending | MCP 工具直接调用 Application Services，不通过 HTTP loopback 调用 REST API，结果保留引用来源 |
 | M3-08 | 编写 MCP 工具契约文档 `mcp-tools.md` 和错误码文档 `error-codes.md` | M3-07 | P1 | pending | MCP 工具输入输出 Schema 与实现一致 |
+| M3-09 | 实现请求限流：内存滑动窗口计数（不引入独立限流中间件），文件上传独立阈值，超限返回 429 + RATE_LIMITED | M3-02 | P2 | pending | 超限请求返回 HTTP 429，上传接口独立限流生效 |
 
 ## 7. 阶段 M4：质量完善与独立运行验证
 
