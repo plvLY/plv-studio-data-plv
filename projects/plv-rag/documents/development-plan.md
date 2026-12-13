@@ -101,23 +101,23 @@ changes:
 | M1-11 | 集成云端 Embedding API：配置供应商、API 地址、模型名称、密钥，支持模型切换 | S0-04 | P0 | completed | 可调用云端 Embedding 生成向量，密钥安全保存不暴露 |
 | M1-12 | 实现 `knowledge_embeddings` 表：保存 Chunk 向量，关联索引代际，`(chunk_id, generation_id)` 唯一约束 | M1-10 | P0 | completed | 向量可持久化，同一 Chunk 在一个索引代际中只有一个 Embedding |
 | M1-13 | 实现索引代际管理：`knowledge_index_generations`、`knowledge_index_config` 表，支持 BUILDING/READY/ACTIVE/FAILED/RETIRED 状态 | M1-12 | P0 | completed | 索引代际可切换，新旧代际并存期间旧代际继续提供检索 |
-| M1-14 | 实现索引构建与重建：新代际构建期间旧代际继续服务，构建成功后原子切换，失败时旧代际不受影响 | M1-13 | P0 | pending | 索引代际切换避免新旧模型向量混合检索，重建期间不提供不完整索引 |
+| M1-14 | 实现索引构建与重建：新代际构建期间旧代际继续服务，构建成功后原子切换，失败时旧代际不受影响 | M1-13 | P0 | completed | 索引代际切换避免新旧模型向量混合检索，重建期间不提供不完整索引 |
 
 ### 4.4 知识检索模块（Retrieval）
 
 | 任务ID | 任务内容 | 依赖 | 优先级 | 状态 | 验收标准 |
 |---|---|---|---|---|---|
-| M1-15 | 实现向量检索：基于 pgvector 相似度检索，支持配置 Top K | M1-12 | P0 | pending | 向量检索返回相关 Chunk 及匹配分数 |
-| M1-16 | 实现关键词检索：基于 PostgreSQL 全文检索（tsvector + GIN），验证 zhparser 中文分词效果 | M1-10 | P0 | pending | 中文关键词检索通过实际测试验证，GIN 索引检索有效 |
-| M1-17 | 实现混合检索：向量检索 + 关键词检索，RRF 融合排序，去重、过滤、Top K | M1-15, M1-16 | P0 | pending | 混合检索结果排序正确，支持按文档/分类/元数据过滤 |
-| M1-18 | 实现统一检索结果 DTO：documentId、documentVersionId、chunkId、content、titlePath、score、sourceLocator | M1-17 | P0 | pending | 检索结果关联活动文档版本和活动索引代际，不返回失效数据 |
+| M1-15 | 实现向量检索：基于 pgvector 相似度检索，支持配置 Top K | M1-12 | P0 | completed | 向量检索返回相关 Chunk 及匹配分数 |
+| M1-16 | 实现关键词检索：基于 PostgreSQL 全文检索（tsvector + GIN），验证 zhparser 中文分词效果 | M1-10 | P0 | completed | 中文关键词检索通过实际测试验证，GIN 索引检索有效 |
+| M1-17 | 实现混合检索：向量检索 + 关键词检索，RRF 融合排序，去重、过滤、Top K | M1-15, M1-16 | P0 | completed | 混合检索结果排序正确，支持按文档/分类/元数据过滤 |
+| M1-18 | 实现统一检索结果 DTO：documentId、documentVersionId、chunkId、content、titlePath、score、sourceLocator | M1-17 | P0 | completed | 检索结果关联活动文档版本和活动索引代际，不返回失效数据 |
 
 ### 4.5 RAG 问答模块（RAG + Citation + Model）
 
 | 任务ID | 任务内容 | 依赖 | 优先级 | 状态 | 验收标准 |
 |---|---|---|---|---|---|
-| M1-19 | 实现 Model 适配层：统一封装 LLM 和 Embedding 供应商差异，支持 API 地址、模型名称、密钥配置，调用失败处理和超时控制 | S0-04 | P0 | pending | 模型供应商可切换，调用失败返回明确错误，不生成虚假回答 |
-| M1-20 | 实现 RAG 问答流程编排：问题预处理、检索、相关性判断、上下文构建、Prompt 组装、LLM 调用、回答生成 | M1-18, M1-19 | P0 | pending | 支持多轮问答、上下文相关问题，检索不足时明确拒答 |
+| M1-19 | 实现 Model 适配层：统一封装 LLM 和 Embedding 供应商差异，支持 API 地址、模型名称、密钥配置，调用失败处理和超时控制 | S0-04 | P0 | completed | 模型供应商可切换，调用失败返回明确错误，不生成虚假回答 |
+| M1-20 | 实现 RAG 问答流程编排：问题预处理、检索、相关性判断、上下文构建、Prompt 组装、LLM 调用、回答生成 | M1-18, M1-19 | P0 | completed | 支持多轮问答、上下文相关问题，检索不足时明确拒答 |
 | M1-21 | 实现来源引用构建：根据真实检索结果构建引用（documentId、chunkId、documentTitle、sourceLocator、documentVersionId），校验引用可信度 | M1-18, M1-20 | P0 | pending | 引用与实际检索内容对应，支持定位 Markdown 标题和 PDF 页码 |
 | M1-22 | 实现 SSE 流式问答：message_start/retrieval_complete/content_delta/citation/message_complete/error 事件，Nginx 关闭响应缓冲 | M1-20, M1-21 | P0 | pending | SSE 流式问答支持增量输出，异常时返回明确错误事件 |
 

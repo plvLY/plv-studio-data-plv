@@ -35,7 +35,7 @@ stages:
     status: in_progress
     startedAt: 2026-12-11
     completedAt: null
-    summary: 完成 S0 基础设施与 M1 文档管理、文档处理、Embedding 接入及索引代际管理（M1-01～M1-13），继续推进索引重建、混合检索与 RAG 问答。
+    summary: 完成 S0 基础设施与 M1-01～M1-20，覆盖文档管理、处理、索引构建检索、混合检索、Model 适配与 RAG 问答编排；继续推进来源引用、SSE 流式问答与异步任务。
   - id: iteration
     status: not_applicable
     startedAt: null
@@ -67,6 +67,10 @@ changelog:
     title: 文档处理与索引代际能力就绪
     type: feature-release
     note: S0 基础设施全部完成，M1-01～M1-13 完成文档管理、解析清洗切分、Embedding 接入与索引代际切换；Processing 模块 52 项测试通过，端到端链路待异步任务接入。
+  - date: 2026-12-13
+    title: 混合检索与 RAG 问答主链路就绪
+    type: feature-release
+    note: M1-14～M1-20 完成索引构建重建、向量与关键词检索、RRF 混合检索、统一检索结果 DTO、Model 适配层及 RAG 问答编排；来源引用、SSE 流式问答与异步任务编排进入下一阶段。
 ---
 # PLV 智能知识库问答系统
 
@@ -78,7 +82,7 @@ changelog:
 
 本项目建设一套 RAG 知识服务：集中管理研发文档，完成解析、切分与向量化，提供混合检索与智能问答，回答保留来源引用。系统可独立运行，也可作为知识服务组件接入 PLV DevFlow。
 
-**当前进度**：S0 基础设施已全部完成；M1 已完成至 M1-13，覆盖文档管理、解析清洗切分、Embedding 接入与索引代际切换，Processing 模块 52 项测试通过，当前代码开发进度约 36%。下一步推进索引构建与重建（M1-14）、混合检索与 RAG 问答；已识别中文分词仍为 `simple`、Processing 服务尚未接入主流程两项关注点，计划在 M1-16 / M1-23 处理。
+**当前进度**：S0 基础设施已全部完成；M1 已完成至 M1-20（共 20/27 项），覆盖索引构建重建、向量与关键词检索、RRF 混合检索、统一检索结果 DTO、Model 适配与 RAG 问答编排，当前代码开发进度约 51%。下一步推进来源引用（M1-21）、SSE 流式问答（M1-22）与异步任务编排（M1-23）；检索侧已识别 `topK` 边界校验与中文分词两项待处理事项。
 
 ## 核心功能
 
