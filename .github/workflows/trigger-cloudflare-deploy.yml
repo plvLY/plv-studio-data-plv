@@ -1,0 +1,61 @@
+name: Trigger PLV Studio Deployment
+
+on:
+  push:
+    branches:
+      - master
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plv-studio-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  trigger:
+    name: Trigger Cloudflare Pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+
+    steps:
+      - name: Trigger deployment
+        env:
+          DEPLOY_HOOK: ${{ secrets.CLOUDFLARE_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$DEPLOY_HOOK" ]; then
+            echo "::error::Missing CLOUDFLARE_DEPLOY_HOOK"
+            exit 1
+          fi
+
+          success=false
+
+          for attempt in 1 2 3; do
+            echo "Attempt $attempt/3"
+
+            if curl \
+              --silent \
+              --show-error \
+              --fail \
+              --connect-timeout 10 \
+              --max-time 30 \
+              --request POST \
+              "$DEPLOY_HOOK"; then
+
+              success=true
+              break
+            fi
+
+            if [ "$attempt" -lt 3 ]; then
+              sleep 10
+            fi
+          done
+
+          if [ "$success" != "true" ]; then
+            echo "::error::Cloudflare trigger failed"
+            exit 1
+          fi
+
+          echo "Deployment trigger request completed."
