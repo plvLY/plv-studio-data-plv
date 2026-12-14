@@ -118,23 +118,23 @@ changes:
 |---|---|---|---|---|---|
 | M1-19 | 实现 Model 适配层：统一封装 LLM 和 Embedding 供应商差异，支持 API 地址、模型名称、密钥配置，调用失败处理和超时控制 | S0-04 | P0 | completed | 模型供应商可切换，调用失败返回明确错误，不生成虚假回答 |
 | M1-20 | 实现 RAG 问答流程编排：问题预处理、检索、相关性判断、上下文构建、Prompt 组装、LLM 调用、回答生成 | M1-18, M1-19 | P0 | completed | 支持多轮问答、上下文相关问题，检索不足时明确拒答 |
-| M1-21 | 实现来源引用构建：根据真实检索结果构建引用（documentId、chunkId、documentTitle、sourceLocator、documentVersionId），校验引用可信度 | M1-18, M1-20 | P0 | pending | 引用与实际检索内容对应，支持定位 Markdown 标题和 PDF 页码 |
-| M1-22 | 实现 SSE 流式问答：message_start/retrieval_complete/content_delta/citation/message_complete/error 事件，Nginx 关闭响应缓冲 | M1-20, M1-21 | P0 | pending | SSE 流式问答支持增量输出，异常时返回明确错误事件 |
+| M1-21 | 实现来源引用构建：根据真实检索结果构建引用（documentId、chunkId、documentTitle、sourceLocator、documentVersionId），校验引用可信度 | M1-18, M1-20 | P0 | completed | 引用与实际检索内容对应，支持定位 Markdown 标题和 PDF 页码 |
+| M1-22 | 实现 SSE 流式问答：message_start/retrieval_complete/content_delta/citation/message_complete/error 事件，Nginx 关闭响应缓冲 | M1-20, M1-21 | P0 | completed | SSE 流式问答支持增量输出，异常时返回明确错误事件 |
 
 ### 4.6 异步任务与可观测性（Task + Observability）
 
 | 任务ID | 任务内容 | 依赖 | 优先级 | 状态 | 验收标准 |
 |---|---|---|---|---|---|
-| M1-23 | 实现异步任务机制：PostgreSQL 任务表 + Spring 内部线程池，任务状态 PENDING/PROCESSING/COMPLETED/FAILED，支持重试、幂等、异常恢复 | S0-03 | P0 | pending | 文档导入/更新/删除/索引重建均为异步，可通过任务 ID 查询状态 |
-| M1-24 | 实现可观测性：记录请求 ID、业务操作类型、文档处理状态、模型调用耗时/Token 用量、检索耗时与结果数、异常错误码，脱敏敏感内容 | S0-04 | P0 | pending | 关键运行过程有日志记录，支持一次请求中的检索和模型调用关联 |
-| M1-25 | 实现模型使用记录表 `model_usage_records`：记录供应商、模型、调用类型、Token 用量、耗时、结果，支持成本估算 | S0-04 | P0 | pending | 模型调用用量可统计，不保存 API Key 等敏感凭证 |
+| M1-23 | 实现异步任务机制：PostgreSQL 任务表 + Spring 内部线程池，任务状态 PENDING/PROCESSING/COMPLETED/FAILED，支持重试、幂等、异常恢复 | S0-03 | P0 | completed | 文档导入/更新/删除/索引重建均为异步，可通过任务 ID 查询状态 |
+| M1-24 | 实现可观测性：记录请求 ID、业务操作类型、文档处理状态、模型调用耗时/Token 用量、检索耗时与结果数、异常错误码，脱敏敏感内容 | S0-04 | P0 | completed | 关键运行过程有日志记录，支持一次请求中的检索和模型调用关联 |
+| M1-25 | 实现模型使用记录表 `model_usage_records`：记录供应商、模型、调用类型、Token 用量、耗时、结果，支持成本估算 | S0-04 | P0 | completed | 模型调用用量可统计，不保存 API Key 等敏感凭证 |
 
 ### 4.7 效果评估（Evaluation）
 
 | 任务ID | 任务内容 | 依赖 | 优先级 | 状态 | 验收标准 |
 |---|---|---|---|---|---|
-| M1-26 | 建立研发知识问答测试集，维护标准答案及预期来源 | M1-20 | P1 | pending | 测试集可用于评估检索和问答效果 |
-| M1-27 | 实现检索质量评估：Recall@5、引用准确率、无依据问题拒答能力、回答与检索知识一致性 | M1-26 | P1 | pending | 可通过测试集评估检索及问答效果，记录配置版本 |
+| M1-26 | 建立研发知识问答测试集，维护标准答案及预期来源 | M1-20 | P1 | completed | 测试集可用于评估检索和问答效果 |
+| M1-27 | 实现检索质量评估：Recall@5、引用准确率、无依据问题拒答能力、回答与检索知识一致性 | M1-26 | P1 | completed | 可通过测试集评估检索及问答效果，记录配置版本 |
 
 ## 5. 阶段 M2：独立 Web 应用
 
