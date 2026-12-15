@@ -11,3 +11,4 @@ schemaVersion: "1.0"
 | 2 | `site-monitor` | 面向个人的网站访问统计与站点管理系统，部署于 Netlify |
 | 3 | `dev-flow` | PLV DevFlow |
 | 4 | `plv-rag` | 基于 RAG 的个人研发知识服务系统，支持语义检索、智能问答与 MCP 接入 |
+| 5 | `plv-ai-gateway` | 统一云端 AI 模型接入与管理服务，为 PLV 自有项目提供模型调用、凭证管理与用量统计 |

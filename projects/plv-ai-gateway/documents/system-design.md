@@ -1,0 +1,1236 @@
+---
+stage: design
+summary: 定义 PLV AI Gateway 核心模块、统一调用、模型路由、供应商适配、数据模型、安全机制、异常处理及可观测性方案。
+changes:
+  - date: 2026-12-13
+    note: 建立系统详细设计，整合核心模块、API、数据模型、模型调用及资源管理方案。
+  - date: 2026-12-14
+    note: 定稿 Adapter 接口边界；补充参数适配、Embedding 维度、路由约束、凭证字段、Free Plan 枚举、消失模型处理、Usage 字段、Key 哈希算法、重试语义、API 版本策略、限流、前端托管、测试隔离、术语表、单一事实来源、失败模式、可观测性、迁移回滚；同步决策状态表。
+---
+# PLV AI Gateway 系统详细设计
+
+## 1. 文档概述
+
+### 1.1 编写目的
+
+本文档基于《系统总体架构设计》，进一步明确 PLV AI Gateway 的核心模块实现方式、业务处理流程、数据组织、接口规范和安全策略。
+
+本文档作为系统详细设计的主要依据，后续开发以此为基础实施。
+
+### 1.2 设计范围
+
+本次详细设计覆盖：
+
+- 核心模块职责及协作关系。
+- 统一模型调用 API。
+- Provider Adapter 供应商适配机制。
+- 模型映射与路由策略。
+- 模型目录及免费政策管理。
+- 账户与 API Key 管理。
+- 使用量与额度跟踪。
+- 数据模型及实体关系。
+- 认证、安全与异常处理。
+- 部署和测试要求。
+
+### 1.3 基本约定
+
+| 项目 | 设计约定 |
+|---|---|
+| 项目定位 | 独立部署的云端 AI 模型接入服务 |
+| 开发语言 | Java 21 |
+| 架构模式 | 模块化单体 |
+| 对外接口 | REST API |
+| 模型接口风格 | OpenAI Compatible |
+| 数据库 | PostgreSQL |
+| 前端 | Vue 3 + TypeScript |
+| 模型来源 | 外部云端模型 API |
+| 部署方式 | Docker |
+| 主要调用方 | PLV RAG、PLV DevFlow |
+| 应用框架版本 | Spring Boot 4.2.0 |
+| HTTP 客户端 | WebClient |
+| 流式响应 | WebClient + SseEmitter |
+
+**单一事实来源约定**：系统决策与约束（如“不保存完整 Prompt”“不伪造额度”“不跨账户轮换”）只在本文档定义。`project-overview.md`、`system-architecture.md`、`development-plan-ds.md` 等文档引用章节号或结论，不复述细节，避免多处维护产生不一致。
+
+术语统一见第 15 节术语表；正文首次出现时中英并列，之后统一使用首选词。
+
+## 2. 核心模块设计
+
+### 2.1 模块划分
+
+| 模块 | 核心职责 | 主要数据 |
+|---|---|---|
+| Provider | 供应商基础信息及适配能力 | Provider |
+| Account | 供应商账户管理 | Provider Account |
+| Credential | API Key 管理及加解密 | Credential |
+| Model | 模型目录和能力管理 | Model、Model Capability |
+| Free Plan | 免费政策和限制信息 | Free Plan |
+| Discovery | 模型发现、同步及来源管理 | Sync Job |
+| Routing | 逻辑模型映射及账户选择 | Model Route |
+| Adapter | 供应商 API 适配 | 外部 API 请求与响应 |
+| Usage | 调用记录及 Token 统计 | Usage Record |
+| Quota | 额度信息及使用情况 | Quota Snapshot |
+| API | 统一模型 API 和管理 API | API Request / Response |
+| Admin | 管理界面所需业务接口 | 管理数据视图 |
+
+上述模块在同一个后端应用中运行，不独立部署。
+
+### 2.2 核心模块协作关系
+
+<div style="width:100%;overflow-x:auto;padding:12px 0;">
+  <div style="min-width:580px;max-width:760px;margin:0 auto;font-family:Arial,sans-serif;color:#263445;">
+    <div style="padding:13px;text-align:center;border:1px solid #93c5fd;border-radius:7px;background:#eff6ff;font-weight:700;">API 接入层</div>
+    <div style="text-align:center;color:#64748b;padding:5px;">↓</div>
+    <div style="padding:13px;text-align:center;border:1px solid #c4b5fd;border-radius:7px;background:#f5f3ff;font-weight:700;">Application Services</div>
+    <div style="text-align:center;color:#64748b;padding:5px;">↓</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+      <div style="padding:13px 5px;text-align:center;border:1px solid #6ee7b7;border-radius:7px;background:#ecfdf5;">
+        <strong style="font-size:13px;">资源管理</strong>
+        <div style="font-size:11px;color:#64748b;margin-top:5px;">Provider<br/>Account<br/>Credential</div>
+      </div>
+      <div style="padding:13px 5px;text-align:center;border:1px solid #6ee7b7;border-radius:7px;background:#ecfdf5;">
+        <strong style="font-size:13px;">模型管理</strong>
+        <div style="font-size:11px;color:#64748b;margin-top:5px;">Model<br/>Free Plan<br/>Discovery</div>
+      </div>
+      <div style="padding:13px 5px;text-align:center;border:1px solid #6ee7b7;border-radius:7px;background:#ecfdf5;">
+        <strong style="font-size:13px;">调用管理</strong>
+        <div style="font-size:11px;color:#64748b;margin-top:5px;">Routing<br/>Usage<br/>Quota</div>
+      </div>
+    </div>
+    <div style="text-align:center;color:#64748b;padding:5px;">↓</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <div style="padding:13px;text-align:center;border:1px solid #c4b5fd;border-radius:7px;background:#f5f3ff;">
+        <strong>Provider Adapter</strong>
+        <div style="font-size:11px;color:#64748b;margin-top:4px;">供应商 API 转换与调用</div>
+      </div>
+      <div style="padding:13px;text-align:center;border:1px solid #cbd5e1;border-radius:7px;background:#f8fafc;">
+        <strong>Persistence</strong>
+        <div style="font-size:11px;color:#64748b;margin-top:4px;">PostgreSQL 数据持久化</div>
+      </div>
+    </div>
+    <div style="text-align:center;color:#64748b;padding:5px;">↓</div>
+    <div style="padding:13px;text-align:center;border:1px solid #cbd5e1;border-radius:7px;background:#f8fafc;font-weight:700;">外部云端模型供应商</div>
+  </div>
+</div>
+
+模块协作原则：
+
+1. API 层只负责接收请求、认证和响应，不实现核心业务规则。
+2. Application Services 负责组织跨模块业务流程。
+3. 资源管理、模型管理和调用管理模块通过明确接口协作。
+4. Provider Adapter 负责外部 API 的协议适配。
+5. 数据访问由各业务模块管理，不允许其他模块直接修改其内部数据。
+6. Usage 和 Quota 采用独立的数据记录及处理逻辑。
+
+## 3. 统一模型调用设计
+
+### 3.1 接口设计
+
+对外提供 OpenAI Compatible 风格接口，降低 PLV RAG、PLV DevFlow 等调用方的接入成本。
+
+| 方法 | 接口 | 说明 |
+|---|---|---|
+| GET | `/v1/models` | 查询当前可调用模型 |
+| POST | `/v1/chat/completions` | Chat 模型调用 |
+| POST | `/v1/embeddings` | Embedding 模型调用 |
+| GET | `/health` | 健康检查 |
+
+MVP 优先实现上述接口。
+
+**API 版本策略**：
+
+- `/v1` 为 Gateway 对外 API 的版本标识，遵循语义化版本。
+- 兼容性变更（新增字段、新增接口）不升版本。
+- 破坏性变更（删除字段、改变字段语义、改变错误码契约）升级至 `/v2`，`/v1` 在过渡期内保留。
+- OpenAI Compatible 风格作为 `/v1` 契约的一部分单独说明；与 OpenAI 原生接口的差异在接口文档中显式标注。
+
+**Gateway 自身限流**：
+
+- MVP 阶段 Gateway 不实现独立的 rate limiting，依赖供应商限流透传（`PROVIDER_RATE_LIMITED`）。
+- 保留按 `api_client_id` 做限流扩展的字段与接口，后续按需启用。
+- 管理 API 不做复杂限流，但需防止凭证创建等敏感操作的滥用（简单频控即可）。
+
+### 3.2 模型标识
+
+调用方使用 Gateway 内部配置的逻辑模型标识，而不是直接使用供应商模型标识。
+
+示例：
+
+```json
+{
+  "model": "free-chat-default",
+  "messages": [
+    {
+      "role": "user",
+      "content": "介绍一下 PLV AI Gateway"
+    }
+  ],
+  "stream": false
+}
+```
+
+逻辑模型示例：
+
+| 逻辑模型 | 用途 |
+|---|---|
+| `free-chat-default` | 默认免费 Chat 模型 |
+| `free-chat-fast` | 快速响应模型 |
+| `free-embedding-default` | 默认 Embedding 模型 |
+
+以上仅为配置命名示例，不代表已经确定具体供应商或模型。
+
+逻辑模型与实际模型之间通过路由配置关联。
+
+### 3.3 Chat API
+
+请求参数采用 OpenAI Compatible 风格。
+
+主要参数：
+
+| 参数 | 类型 | 必需 | 说明 |
+|---|---|---|---|
+| model | String | 是 | Gateway 逻辑模型标识 |
+| messages | Array | 是 | 对话消息 |
+| stream | Boolean | 否 | 是否使用流式响应 |
+| temperature | Number | 否 | 生成随机性参数 |
+| top_p | Number | 否 | 采样参数 |
+| max_tokens / max_completion_tokens | Number | 否 | 输出长度限制，按模型能力适配 |
+| stop | Array / String | 否 | 停止条件 |
+
+**`max_tokens` 与 `max_completion_tokens` 适配规则**：
+
+- 调用方传入时，Gateway 保留原始字段名与值，不做静默改写。
+- Adapter 根据目标 Model 的配置元数据（供应商支持的字段名）决定上游请求中发送哪个字段：
+    - 若供应商/模型仅支持 `max_tokens`，则转换字段名后发送。
+    - 若仅支持 `max_completion_tokens`，则转换字段名后发送。
+    - 若两者都支持，优先使用调用方传入的字段名；调用方同时传入两者时以 `max_completion_tokens` 为准，并记录一次告警日志。
+    - 若两者都不支持，按“不支持的参数”策略处理（见下）。
+- **不支持的参数处理策略**：
+    - 对于非关键参数（如 `top_p`、`stop`、`temperature`），默认忽略并在 Usage Record 中记录 `dropped_params`，同时返回可选警告字段（不改变 HTTP 成功语义）。
+    - 对于具有重要业务意义的参数（`max_tokens` / `max_completion_tokens`、`stream`、`messages`），不支持时返回 `REQUEST_INVALID` 或 `MODEL_CAPABILITY_UNSUPPORTED`，不静默忽略。
+- 供应商特有参数通过受控扩展字段处理，避免污染通用接口。
+
+响应采用统一结构。
+
+```json
+{
+  "id": "chatcmpl-gateway-example",
+  "object": "chat.completion",
+  "created": 1797180000,
+  "model": "free-chat-default",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": "PLV AI Gateway 是统一的云端模型接入服务。"
+      },
+      "finish_reason": "stop"
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 120,
+    "completion_tokens": 45,
+    "total_tokens": 165
+  }
+}
+```
+
+示例用于说明统一响应形式，实际 Token 字段根据供应商返回情况提供，不可获取时应明确标记未知或不提供虚假数据。
+
+### 3.4 Embedding API
+
+请求示例：
+
+```json
+{
+  "model": "free-embedding-default",
+  "input": [
+    "PLV AI Gateway",
+    "统一云端模型接入服务"
+  ]
+}
+```
+
+响应采用统一向量结构：
+
+```json
+{
+  "object": "list",
+  "model": "free-embedding-default",
+  "data": [
+    {
+      "object": "embedding",
+      "index": 0,
+      "embedding": [0.012, -0.024, 0.036]
+    }
+  ],
+  "usage": {
+    "prompt_tokens": 20,
+    "total_tokens": 20
+  }
+}
+```
+
+Embedding 需要特别校验：
+
+- 输入类型和数量。
+- 模型是否具备 Embedding 能力。
+- 向量维度是否符合实际模型输出。
+- 批量输入限制。
+- 供应商返回向量数量是否与输入对应。
+
+向量维度不一致时，不允许静默截断或补齐。
+
+**维度可发现性**：
+
+- Model 实体维护 `embedding_dimension` 字段（见 5.1）。
+- `/v1/models` 返回的模型项中附带 `embedding_dimension`（对支持 Embedding 的模型），供调用方感知维度。
+- 管理 API 的模型详情中暴露 `embedding_dimension`。
+- 文档提示：调用方切换逻辑模型时，若目标模型的 `embedding_dimension` 与当前向量库不一致，需由调用方自行决定重建索引或维持原映射，Gateway 不做自动兼容。
+
+### 3.5 SSE 流式响应
+
+当 `stream=true` 时，Gateway 以 SSE 方式向调用方转发模型输出。
+
+处理原则：
+
+1. 接收调用请求并完成认证。
+2. 解析模型及路由配置。
+3. 建立供应商流式请求。
+4. 将供应商流式事件转换为统一格式。
+5. 持续向调用方输出事件。
+6. 完成后发送结束事件。
+7. 记录最终调用结果和使用量。
+
+流式处理流程：
+
+<div style="width:100%;overflow-x:auto;padding:12px 0;">
+  <div style="min-width:520px;max-width:680px;margin:0 auto;font-family:Arial,sans-serif;color:#263445;">
+    <div style="padding:12px;text-align:center;border:1px solid #93c5fd;border-radius:7px;background:#eff6ff;"><strong>调用方发起 stream=true 请求</strong></div>
+    <div style="text-align:center;padding:5px;color:#64748b;">↓</div>
+    <div style="padding:12px;text-align:center;border:1px solid #c4b5fd;border-radius:7px;background:#f5f3ff;"><strong>Gateway 建立供应商流式连接</strong></div>
+    <div style="text-align:center;padding:5px;color:#64748b;">↓</div>
+    <div style="padding:12px;text-align:center;border:1px solid #6ee7b7;border-radius:7px;background:#ecfdf5;"><strong>事件转换与持续转发</strong><div style="font-size:11px;color:#64748b;margin-top:4px;">供应商事件 → 统一 SSE 事件</div></div>
+    <div style="text-align:center;padding:5px;color:#64748b;">↓</div>
+    <div style="padding:12px;text-align:center;border:1px solid #93c5fd;border-radius:7px;background:#eff6ff;"><strong>调用方持续接收内容</strong></div>
+    <div style="text-align:center;padding:5px;color:#64748b;">↓</div>
+    <div style="padding:12px;text-align:center;border:1px solid #cbd5e1;border-radius:7px;background:#f8fafc;"><strong>结束 / 超时 / 异常 / 客户端断开</strong></div>
+    <div style="text-align:center;padding:5px;color:#64748b;">↓</div>
+    <div style="padding:12px;text-align:center;border:1px solid #6ee7b7;border-radius:7px;background:#ecfdf5;"><strong>收敛调用状态并写入 Usage Record</strong></div>
+  </div>
+</div>
+
+补充要求：
+
+- 不缓存完整流式响应后再统一返回。
+- 客户端断开后，尽可能取消供应商侧未完成请求。
+- 供应商连接超时和读取超时应分别控制。
+- 发生错误时，使用统一错误事件或 HTTP 错误响应；响应开始后不能再修改 HTTP 状态码。
+- 每次流式调用只生成一条最终 Usage Record。
+- Token 数据以供应商最终 usage 信息为优先；无法获取时按未知或估算处理。
+
+**Controller 与 Adapter 的桥接**：
+
+- Adapter 的 `chatStream` 返回 `Flux<ChatStreamEvent>`（见 4.4）。
+- Controller 返回 `SseEmitter`，在内部订阅 Flux，将 `ChatStreamEvent` 映射为统一 SSE 事件写入 `SseEmitter`。
+- `SseEmitter` 的 `timeout` 显式设置为长于流式回答预期时长（建议 5 分钟），避免容器默认约 30 秒的掐断。
+- `SseEmitter` 的 `onCompletion`、`onTimeout`、`onError` 回调中释放 Flux 订阅（`Disposable.dispose()`），确保客户端断开后上游请求被取消。
+- WebClient 的 `responseTimeout` 覆盖长连接场景，与连接超时分别配置。
+
+### 3.6 模型列表接口
+
+`GET /v1/models` 只返回当前允许通过 Gateway 调用的逻辑模型。
+
+不直接暴露：
+
+- 供应商 API Key。
+- 供应商内部账户信息。
+- 不可调用的模型凭证信息。
+- 未授权访问的内部管理数据。
+
+免费政策、账户额度及模型来源信息由管理 API 提供，不与 OpenAI Compatible 模型列表混合。
+
+## 4. Provider Adapter 设计
+
+### 4.1 设计目标
+
+Provider Adapter 用于屏蔽不同模型供应商在以下方面的差异：
+
+- API 地址和认证方式。
+- 请求参数结构。
+- 模型标识。
+- Chat 响应结构。
+- Embedding 响应结构。
+- SSE 流式事件。
+- 错误码和错误响应。
+- Token 使用量字段。
+
+核心业务模块不直接依赖具体供应商 SDK。
+
+### 4.2 适配器结构
+
+<div style="width:100%;overflow-x:auto;padding:12px 0;">
+  <div style="min-width:540px;max-width:720px;margin:0 auto;font-family:Arial,sans-serif;color:#263445;">
+    <div style="padding:13px;text-align:center;border:1px solid #93c5fd;border-radius:7px;background:#eff6ff;font-weight:700;">Model Router</div>
+    <div style="text-align:center;padding:5px;color:#64748b;">↓</div>
+    <div style="padding:13px;text-align:center;border:1px solid #c4b5fd;border-radius:7px;background:#f5f3ff;font-weight:700;">Provider Adapter Interface</div>
+    <div style="text-align:center;padding:5px;color:#64748b;">↓</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+      <div style="padding:14px 5px;text-align:center;border:1px solid #6ee7b7;border-radius:7px;background:#ecfdf5;">
+        <strong>Adapter A</strong>
+        <div style="font-size:11px;color:#64748b;margin-top:4px;">Provider A</div>
+      </div>
+      <div style="padding:14px 5px;text-align:center;border:1px solid #6ee7b7;border-radius:7px;background:#ecfdf5;">
+        <strong>Adapter B</strong>
+        <div style="font-size:11px;color:#64748b;margin-top:4px;">Provider B</div>
+      </div>
+      <div style="padding:14px 5px;text-align:center;border:1px solid #6ee7b7;border-radius:7px;background:#ecfdf5;">
+        <strong>Adapter C</strong>
+        <div style="font-size:11px;color:#64748b;margin-top:4px;">Provider C</div>
+      </div>
+    </div>
+    <div style="text-align:center;padding:5px;color:#64748b;">↓</div>
+    <div style="padding:13px;text-align:center;border:1px solid #cbd5e1;border-radius:7px;background:#f8fafc;font-weight:700;">供应商原生 API</div>
+  </div>
+</div>
+
+### 4.3 适配器能力
+
+每个 Provider Adapter 根据供应商能力实现对应接口。
+
+| 能力 | 说明 |
+|---|---|
+| Chat | 普通对话请求 |
+| Chat Stream | 流式对话请求 |
+| Embedding | 向量生成 |
+| Model Discovery | 获取供应商模型目录，可选 |
+| Usage Parsing | 解析供应商返回的 Token 数据 |
+| Error Mapping | 将供应商异常转换为统一异常 |
+
+适配器必须声明实际支持的能力，不能仅因为实现了接口就默认所有能力都可用。
+
+### 4.4 适配器统一接口
+
+接口定稿如下（同步边界已确认：Adapter 内部使用 WebClient 返回 `Flux`，Controller 层通过 `SseEmitter` 桥接）：
+
+```java
+public interface ProviderAdapter {
+
+    String providerCode();
+
+    ProviderCapabilities capabilities();
+
+    ChatResponse chat(
+        ProviderRequestContext context,
+        ChatRequest request
+    );
+
+    Flux<ChatStreamEvent> chatStream(
+        ProviderRequestContext context,
+        ChatRequest request
+    );
+
+    EmbeddingResponse embeddings(
+        ProviderRequestContext context,
+        EmbeddingRequest request
+    );
+
+    GatewayError mapError(
+        ProviderError providerError,
+        ProviderRequestContext context
+    );
+}
+```
+
+说明：
+
+- `ProviderRequestContext` 提供实际模型、API 地址、凭证引用及供应商配置。
+- `ProviderCapabilities` 描述适配器支持的能力（如 `CHAT`、`CHAT_STREAM`、`EMBEDDING`）。
+- `ChatStreamEvent` 表示统一后的流式事件。
+- `mapError` 将供应商错误转换为统一错误结构，不泄露供应商内部细节。
+- 不支持的能力应明确返回 `MODEL_CAPABILITY_UNSUPPORTED`。
+- 凭证解密和传递由受控的基础设施组件完成，不允许记录到日志。
+- **Controller 桥接**：Controller 返回 `SseEmitter`，订阅 `Flux<ChatStreamEvent>`，在 `onCompletion` / `onTimeout` / `onError` 中释放订阅；详见 3.5。
+- **同步边界**：Adapter 内部使用 WebClient；`chat` 与 `embeddings` 为阻塞式调用（Controller 线程等待），`chatStream` 为响应式 `Flux`。Servlet 服务器栈保持不变，不切换至 WebFlux。
+
+### 4.5 供应商接入流程
+
+新增供应商时：
+
+1. 创建 Provider 基础配置。
+2. 实现 Provider Adapter。
+3. 配置认证方式及 API 地址。
+4. 配置模型能力及参数映射。
+5. 执行连接和模型调用测试。
+6. 将适配器注册到系统。
+7. 配置可调用模型和路由。
+
+新增供应商不应要求修改 PLV RAG 或 PLV DevFlow 的业务代码。
+
+## 5. 模型与路由设计
+
+### 5.1 模型管理
+
+Model 表示 Gateway 可识别和管理的模型。
+
+主要属性：
+
+| 属性 | 说明 |
+|---|---|
+| id | 模型内部 ID |
+| provider_id | 所属供应商 |
+| model_code | 供应商原始模型标识 |
+| name | 模型显示名称 |
+| description | 模型说明 |
+| status | 模型状态 |
+| context_length | 上下文长度，允许未知 |
+| embedding_dimension | Embedding 维度，仅对支持 Embedding 的模型有意义，允许未知 |
+| capabilities | 支持的模型能力 |
+| source | 信息来源 |
+| last_verified_at | 最近确认时间 |
+| last_seen_at | 最近一次在供应商目录中出现的时间（见 7.4） |
+
+模型能力采用可扩展结构，不将模型类型限制为固定的单一枚举。
+
+MVP 至少支持：
+
+- CHAT
+- EMBEDDING
+
+未来可扩展：
+
+- RERANK
+- IMAGE
+- AUDIO
+- VIDEO
+
+模型能力与模型是否免费是两个独立属性。
+
+`embedding_dimension` 在 `/v1/models` 与管理 API 中暴露，供调用方感知切换模型时的维度变化（见 3.4）。
+
+### 5.2 逻辑模型与实际模型映射
+
+调用方只需要知道逻辑模型名称。
+
+路由配置负责关联：
+
+- 逻辑模型。
+- 实际 Provider。
+- 实际 Model。
+- 可用 Account。
+- 可用 Credential。
+- 路由启用状态。
+
+逻辑模型和实际模型之间不要求一一对应，后续可以支持一个逻辑模型配置多个候选路由。
+
+MVP 默认一个逻辑模型配置一个明确的主路由，避免过早引入复杂调度。
+
+### 5.3 路由策略
+
+MVP 路由规则：
+
+1. 根据请求中的逻辑模型查询路由。
+2. 检查路由是否启用。
+3. 检查实际模型是否可用。
+4. 检查关联账户及凭证状态。
+5. 检查必要的模型能力和使用限制。
+6. 执行指定供应商调用。
+7. 记录最终使用的模型、账户和凭证标识。
+
+**MVP 路由约束**：
+
+- 同一逻辑模型仅允许一条 `ENABLED` 路由；多条 `ENABLED` 路由在配置保存时拒绝并返回明确错误。
+- 路由不可用时返回明确错误，由调用方决定是否更换逻辑模型或重试。
+- 同一逻辑模型路由固定选择一个账户；Gateway 不自动跨账户切换。
+
+不默认实现：
+
+- 根据价格自动选择模型。
+- 根据实时负载动态调度。
+- 自动跨供应商切换。
+- 通过多账户轮换规避供应商限额。
+
+## 6. 供应商账户与免费政策设计
+
+### 6.1 账户与凭证关系
+
+一个 Provider 可以拥有多个 Account。
+
+一个 Account 可以关联多个 Credential。
+
+<div style="width:100%;overflow-x:auto;padding:12px 0;">
+  <div style="min-width:500px;max-width:680px;margin:0 auto;font-family:Arial,sans-serif;color:#263445;">
+    <div style="padding:13px;text-align:center;border:1px solid #93c5fd;border-radius:7px;background:#eff6ff;font-weight:700;">Provider</div>
+    <div style="text-align:center;padding:5px;color:#64748b;">1 : N</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div style="padding:13px;text-align:center;border:1px solid #c4b5fd;border-radius:7px;background:#f5f3ff;">Account A</div>
+      <div style="padding:13px;text-align:center;border:1px solid #c4b5fd;border-radius:7px;background:#f5f3ff;">Account B</div>
+    </div>
+    <div style="text-align:center;padding:5px;color:#64748b;">每个账户可以关联多个凭证</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+        <div style="padding:10px 3px;text-align:center;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:6px;font-size:11px;">Key A1</div>
+        <div style="padding:10px 3px;text-align:center;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:6px;font-size:11px;">Key A2</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+        <div style="padding:10px 3px;text-align:center;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:6px;font-size:11px;">Key B1</div>
+        <div style="padding:10px 3px;text-align:center;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:6px;font-size:11px;">Key B2</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+账户用于表达供应商侧的账户或组织归属；凭证用于表达具体 API Key。
+
+不假设所有供应商都能通过 API 查询账户信息。账户名称和备注允许人工维护。
+
+### 6.2 Credential 管理
+
+Credential 主要属性：
+
+| 属性 | 说明 |
+|---|---|
+| id | 凭证 ID |
+| account_id | 所属账户 |
+| name | 凭证名称 |
+| secret_ciphertext | 加密后的 API Key |
+| secret_nonce | 加密随机数 |
+| secret_key_version | 加密密钥版本 |
+| status | ENABLED / DISABLED / INVALID |
+| last_used_at | 最近一次成功用于调用的时间，可为空 |
+| last_verified_at | 最近一次连接验证时间，可为空 |
+| invalid_reason | 标记为 INVALID 时的原因摘要，可为空 |
+| created_at | 创建时间 |
+| updated_at | 更新时间 |
+
+管理要求：
+
+- 新增凭证时加密保存。
+- 查询接口不返回完整 API Key。
+- 页面默认只展示脱敏后的 Key。
+- 更新凭证时重新加密。
+- 禁用凭证后不允许继续用于新请求。
+- 删除凭证前检查其历史关联记录。
+- 日志和异常信息禁止输出完整凭证。
+- 上游返回认证失败时，可将凭证标记为 `INVALID` 并记录 `invalid_reason`（如上游状态码与简要信息），便于管理界面识别僵尸 Key。
+
+### 6.3 免费政策管理
+
+免费政策不能简单等同于某个模型的固定属性。
+
+不同供应商可能按照以下维度限制：
+
+- 供应商账户。
+- 组织或项目。
+- API Key。
+- 模型。
+- 模型能力。
+- 时间窗口。
+- 调用次数或 Token 数量。
+
+因此 Free Plan 需要支持灵活的适用范围。
+
+主要属性：
+
+| 属性 | 说明 |
+|---|---|
+| id | 政策 ID |
+| provider_id | 所属供应商 |
+| model_id | 适用模型，可为空 |
+| scope_type | 额度作用域，枚举见下 |
+| scope_reference | 具体作用范围，语义随 scope_type 而定 |
+| free_status | 免费状态 |
+| quota_limit | 已知额度上限 |
+| quota_unit | 额度单位 |
+| rate_limit | 速率限制 |
+| context_limit | 上下文限制 |
+| effective_from | 生效时间 |
+| effective_until | 失效时间 |
+| source_url | 信息来源 |
+| source_type | 官方 API / 官方文档 / 人工维护 |
+| verified_at | 最近确认时间 |
+
+**`scope_type` 枚举与 `scope_reference` 语义**：
+
+| scope_type | scope_reference 语义 |
+|---|---|
+| `GLOBAL` | 空；适用于整个供应商 |
+| `PROVIDER` | 供应商标识 |
+| `ACCOUNT` | `provider_accounts.id` |
+| `CREDENTIAL` | `credentials.id` |
+| `MODEL` | `models.id` |
+| `MODEL_CAPABILITY` | `models.id` + 能力标识（如 `CHAT`、`EMBEDDING`） |
+
+`scope_type` 与 `scope_reference` 组合应能唯一标识政策的适用范围；保存时校验一致性。
+
+免费状态建议：
+
+- FREE：已确认免费。
+- LIMITED：有条件限制的免费使用。
+- PAID：付费。
+- UNKNOWN：尚未确认。
+- UNAVAILABLE：不可用。
+
+未知数据保持未知，不以空值或零值冒充真实额度。
+
+## 7. 模型发现与同步设计
+
+### 7.1 发现方式
+
+模型信息采用两种来源：
+
+1. 官方 API 或官方模型目录接口。
+2. 官方文档及人工维护。
+
+不假设每个供应商都提供公开模型列表 API，也不将复杂网页爬取作为 MVP 的必要条件。
+
+免费政策初期以人工维护和官方信息核对为主。
+
+### 7.2 同步流程
+
+<div style="width:100%;overflow-x:auto;padding:12px 0;">
+  <div style="min-width:520px;max-width:700px;margin:0 auto;font-family:Arial,sans-serif;color:#263445;">
+    <div style="padding:12px;text-align:center;border:1px solid #93c5fd;border-radius:7px;background:#eff6ff;"><strong>触发同步</strong><div style="font-size:11px;color:#64748b;margin-top:4px;">定时任务 / 手动操作</div></div>
+    <div style="text-align:center;padding:5px;color:#64748b;">↓</div>
+    <div style="padding:12px;text-align:center;border:1px solid #c4b5fd;border-radius:7px;background:#f5f3ff;"><strong>识别供应商及发现能力</strong></div>
+    <div style="text-align:center;padding:5px;color:#64748b;">↓</div>
+    <div style="padding:12px;text-align:center;border:1px solid #cbd5e1;border-radius:7px;background:#f8fafc;"><strong>获取官方模型信息</strong></div>
+    <div style="text-align:center;padding:5px;color:#64748b;">↓</div>
+    <div style="padding:12px;text-align:center;border:1px solid #c4b5fd;border-radius:7px;background:#f5f3ff;"><strong>数据校验与标准化</strong></div>
+    <div style="text-align:center;padding:5px;color:#64748b;">↓</div>
+    <div style="padding:12px;text-align:center;border:1px solid #6ee7b7;border-radius:7px;background:#ecfdf5;"><strong>更新 Model Catalog</strong></div>
+    <div style="text-align:center;padding:5px;color:#64748b;">↓</div>
+    <div style="padding:12px;text-align:center;border:1px solid #6ee7b7;border-radius:7px;background:#ecfdf5;"><strong>更新同步记录及来源信息</strong></div>
+    <div style="margin-top:10px;padding:10px;background:#fffbeb;border-left:3px solid #d97706;color:#92400e;font-size:12px;">同步失败：记录错误及失败时间，保留上一次成功数据，不覆盖有效目录。</div>
+  </div>
+</div>
+
+**目录中消失的模型处理**：
+
+- 同步时若某模型在供应商返回的目录中不再出现，不物理删除。
+- 将该模型标记为 `status = UNAVAILABLE`，并保留 `last_seen_at` 作为最后一次出现在目录中的时间。
+- 历史 Usage Record 仍引用该模型；不因模型状态变化而删除历史记录。
+- 若路由指向该模型，调用时返回明确错误（`MODEL_DISABLED` 或 `MODEL_NOT_FOUND`，按模型是否存在但不可用区分）。
+- 模型重新出现在目录中时，可恢复为 `AVAILABLE`（由同步任务判断，或由管理员手动启用）。
+
+### 7.3 同步策略
+
+| 内容 | 初始策略 |
+|---|---|
+| 模型目录 | 每日尝试同步，支持手动触发 |
+| 免费政策 | 官方信息核对与人工维护 |
+| 额度信息 | 根据供应商能力获取 |
+| 同步失败 | 保留最后一次成功数据 |
+| 同步记录 | 保存开始时间、结束时间、状态和错误信息 |
+
+同步任务应支持单个供应商独立执行，避免某个供应商失败导致全部任务中断。
+
+### 7.4 模型状态
+
+模型需要区分：
+
+- 是否存在于供应商目录（`AVAILABLE` / `UNAVAILABLE`）。
+- 是否允许 Gateway 调用。
+- 是否通过实际连接测试。
+- 是否确认免费。
+- 是否处于停用或不可用状态。
+
+上述状态不可混为一个简单的 `enabled` 字段。
+
+## 8. 数据模型设计
+
+### 8.1 核心实体
+
+| 实体 | 主要职责 |
+|---|---|
+| providers | 供应商基础信息 |
+| provider_accounts | 供应商账户 |
+| credentials | API Key 和凭证状态 |
+| models | 模型基础信息 |
+| model_capabilities | 模型能力 |
+| model_routes | 逻辑模型与实际模型映射 |
+| model_free_plans | 免费政策和限制 |
+| api_clients | Gateway 调用方及访问凭证 |
+| usage_records | 模型调用记录 |
+| quota_snapshots | 额度数据快照 |
+| sync_jobs | 模型发现及同步记录 |
+
+### 8.2 实体关系
+
+<div style="width:100%;overflow-x:auto;padding:12px 0;">
+  <div style="min-width:590px;max-width:780px;margin:0 auto;font-family:Arial,sans-serif;color:#263445;">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div style="padding:12px;text-align:center;border:1px solid #93c5fd;border-radius:7px;background:#eff6ff;"><strong>providers</strong></div>
+      <div style="padding:12px;text-align:center;border:1px solid #93c5fd;border-radius:7px;background:#eff6ff;"><strong>models</strong></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:7px;">
+      <div style="font-size:11px;text-align:center;color:#64748b;">1 : N</div>
+      <div style="font-size:11px;text-align:center;color:#64748b;">1 : N</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div style="padding:11px;text-align:center;border:1px solid #c4b5fd;border-radius:7px;background:#f5f3ff;"><strong>provider_accounts</strong></div>
+      <div style="padding:11px;text-align:center;border:1px solid #c4b5fd;border-radius:7px;background:#f5f3ff;"><strong>model_free_plans</strong></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:7px;">
+      <div style="font-size:11px;text-align:center;color:#64748b;">1 : N</div>
+      <div style="font-size:11px;text-align:center;color:#64748b;">模型适用范围可扩展</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div style="padding:11px;text-align:center;border:1px solid #c4b5fd;border-radius:7px;background:#f5f3ff;"><strong>credentials</strong></div>
+      <div style="padding:11px;text-align:center;border:1px solid #c4b5fd;border-radius:7px;background:#f5f3ff;"><strong>model_routes</strong></div>
+    </div>
+    <div style="text-align:center;padding:9px;color:#64748b;font-size:11px;">调用关联</div>
+    <div style="padding:12px;text-align:center;border:1px solid #6ee7b7;border-radius:7px;background:#ecfdf5;"><strong>usage_records</strong><div style="font-size:11px;color:#64748b;margin-top:4px;">关联调用方、逻辑模型、实际模型、账户及凭证</div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;">
+      <div style="padding:11px;text-align:center;border:1px solid #6ee7b7;border-radius:7px;background:#ecfdf5;"><strong>quota_snapshots</strong><div style="font-size:11px;color:#64748b;margin-top:4px;">额度数据快照</div></div>
+      <div style="padding:11px;text-align:center;border:1px solid #6ee7b7;border-radius:7px;background:#ecfdf5;"><strong>sync_jobs</strong><div style="font-size:11px;color:#64748b;margin-top:4px;">同步任务记录</div></div>
+    </div>
+  </div>
+</div>
+
+### 8.3 数据设计约束
+
+1. 主键使用统一的数据类型和生成策略。
+2. 业务表保留创建时间和更新时间。
+3. 具有生命周期的资源需要状态字段。
+4. 历史调用记录不因模型或凭证停用而删除。
+5. API Key 不允许明文持久化。
+6. 模型目录需要记录来源及更新时间。
+7. 额度快照需要保留获取时间和数据来源。
+8. 不可确定的数值允许为空，并使用来源状态区分未知与未获取。
+9. 额度记录需要支持不同作用域，不能默认所有额度都归属于单个模型。
+10. Usage 记录应保留调用发生时的必要模型和供应商快照信息，避免后续配置变化影响历史分析。
+11. `embedding_dimension` 在 `models` 表可选存在；同步或人工维护时写入。
+12. `credentials.secret_key_version` 在 P0 迁移中预留。
+
+### 8.4 Usage Record 主要字段
+
+| 字段 | 说明 |
+|---|---|
+| id | 调用记录 ID |
+| request_id | Gateway 请求 ID |
+| api_client_id | 调用方 |
+| provider_id | 实际供应商 |
+| account_id | 实际账户 |
+| credential_id | 实际凭证标识 |
+| logical_model | 请求逻辑模型 |
+| actual_model | 实际调用模型 |
+| capability | Chat / Embedding |
+| stream | 是否流式调用 |
+| status | 调用状态 |
+| upstream_http_status | 上游返回的 HTTP 状态码，可为空（连接失败时） |
+| upstream_request_id | 上游返回的请求标识（如供应商提供），可为空 |
+| prompt_tokens | 输入 Token |
+| completion_tokens | 输出 Token |
+| total_tokens | 总 Token |
+| token_source | OFFICIAL / ESTIMATED / UNKNOWN |
+| dropped_params | 被忽略的非关键参数列表，可为空 |
+| duration_ms | 调用耗时 |
+| error_code | 错误代码 |
+| created_at | 调用时间 |
+
+完整 Prompt 和模型响应默认不持久化。
+
+流式调用需要记录最终状态，不能仅因为连接中断就丢弃已有调用记录。
+
+## 9. 管理 API 与管理界面
+
+### 9.1 管理 API
+
+管理接口统一使用 `/api/admin` 前缀。
+
+| 方法 | 接口 | 说明 |
+|---|---|---|
+| GET / POST | `/api/admin/providers` | 供应商查询与创建 |
+| GET / PUT / DELETE | `/api/admin/providers/{id}` | 供应商维护 |
+| GET / POST | `/api/admin/accounts` | 账户查询与创建 |
+| GET / PUT / DELETE | `/api/admin/accounts/{id}` | 账户维护 |
+| GET / POST | `/api/admin/credentials` | 凭证查询与创建 |
+| PUT / DELETE | `/api/admin/credentials/{id}` | 凭证维护 |
+| GET | `/api/admin/models` | 模型目录查询 |
+| PUT | `/api/admin/models/{id}` | 模型维护 |
+| GET / POST | `/api/admin/free-plans` | 免费政策查询与创建 |
+| PUT | `/api/admin/free-plans/{id}` | 免费政策维护 |
+| GET / POST | `/api/admin/routes` | 路由查询与创建 |
+| PUT / DELETE | `/api/admin/routes/{id}` | 路由维护 |
+| POST | `/api/admin/sync` | 手动触发同步 |
+| GET | `/api/admin/sync-jobs` | 同步任务查询 |
+| GET | `/api/admin/usage` | 调用记录查询 |
+| GET | `/api/admin/quotas` | 额度信息查询 |
+| POST | `/api/admin/playground/chat` | 管理界面 Chat 测试 |
+| POST | `/api/admin/playground/embeddings` | 管理界面 Embedding 测试 |
+
+接口路径是初步契约，具体请求字段、分页、筛选和响应格式在实现前统一定义。
+
+### 9.2 管理界面功能
+
+MVP 管理界面保持轻量，不建设复杂运营后台。
+
+主要页面：
+
+| 页面 | 核心内容 |
+|---|---|
+| Dashboard | 供应商数量、模型数量、调用量和近期使用情况 |
+| Providers | 供应商管理 |
+| Accounts | 账户管理 |
+| Credentials | API Key 管理 |
+| Models | 模型目录及能力管理 |
+| Free Plans | 免费政策和限制信息 |
+| Routes | 逻辑模型及路由配置 |
+| Usage | 调用记录和 Token 统计 |
+| Quotas | 额度信息及数据来源 |
+| Playground | 模型调用测试 |
+
+管理界面只负责展示和操作，不重复实现模型路由、供应商适配等核心逻辑。
+
+## 10. 认证与安全设计
+
+### 10.1 调用方认证
+
+外部项目通过 Gateway 分配的 API Key 进行认证。
+
+请求头：
+
+```http
+Authorization: Bearer plvgw_xxxxxxxxxxxxxxxxx
+```
+
+API Client 主要属性：
+
+- 客户端名称。
+- API Key 哈希。
+- 状态。
+- 创建时间。
+- 最近使用时间。
+- 必要的访问范围。
+
+**API Key 格式与哈希算法**：
+
+- Key 格式：`plvgw_` 前缀 + 32 字节密码学安全随机值的 Base64URL 编码。
+- 存储：SHA-256 哈希（因 Key 本身为高熵随机串，不需要 bcrypt/argon2 这类慢哈希；推荐 SHA-256 或 SHA-256 + 随机盐，具体在实现前确定）。
+- API Key 只在创建时完整展示一次，数据库仅保存安全验证所需的哈希值。
+
+### 10.2 供应商凭证安全
+
+供应商 API Key 使用加密方式存储。
+
+建议采用 AES-256-GCM，并通过独立的高强度主密钥进行加解密。
+
+安全要求：
+
+1. 主密钥通过环境变量 `GATEWAY_ENCRYPTION_KEY` 注入，不写入 Git 仓库。
+2. 密钥生成使用密码学安全方式（如 `openssl rand -base64 32`）。
+3. 不在日志中记录明文 Key。
+4. 不通过普通管理 API 返回明文 Key。
+5. 加密数据保留 nonce 和 `key_version`；`credentials.secret_key_version` 字段在 P0 迁移中预留。
+6. 主密钥轮换按 P1-6 的 Runbook 执行（多版本密钥共存 + 惰性重加密），MVP 不要求自动化轮换。
+7. `ProviderConfig` 或等效配置对象的 `toString()` 必须对密钥相关字段脱敏，防止异常堆栈和调试日志泄露。
+
+### 10.3 管理端安全
+
+- 管理端与模型调用端使用不同的认证机制。
+- 管理接口不对外暴露无认证访问。
+- 凭证新增、修改、禁用等操作需要权限校验。
+- 管理操作记录必要的审计信息。
+- 生产环境通过 HTTPS 访问。
+- 限制敏感信息在前端、日志和错误响应中的暴露。
+
+### 10.4 数据最小化
+
+默认不保存完整 Prompt 和模型响应。
+
+Usage 主要保存：
+
+- 请求标识。
+- 调用方。
+- 模型信息。
+- 调用状态。
+- Token 数据。
+- 耗时。
+- 错误信息。
+
+日志中不得出现 API Key、完整 Authorization 请求头及其他敏感凭证。
+
+## 11. 异常处理与容错
+
+### 11.1 统一异常类型
+
+| 错误类型 | 说明 |
+|---|---|
+| AUTHENTICATION_FAILED | 调用方认证失败 |
+| MODEL_NOT_FOUND | 逻辑模型不存在 |
+| MODEL_DISABLED | 模型已停用 |
+| MODEL_CAPABILITY_UNSUPPORTED | 模型不支持请求能力 |
+| ROUTE_UNAVAILABLE | 路由不可用 |
+| CREDENTIAL_INVALID | 凭证无效或已禁用 |
+| PROVIDER_RATE_LIMITED | 供应商限流 |
+| PROVIDER_AUTH_FAILED | 供应商认证失败 |
+| PROVIDER_UNAVAILABLE | 供应商不可用 |
+| PROVIDER_TIMEOUT | 供应商请求超时 |
+| PROVIDER_ERROR | 供应商其他错误 |
+| REQUEST_INVALID | 请求参数无效 |
+| INTERNAL_ERROR | Gateway 内部异常 |
+
+### 11.2 异常转换
+
+供应商错误不能直接原样返回调用方。
+
+由 Provider Adapter 转换为统一错误结构，并保留必要的供应商错误信息用于内部诊断。
+
+响应示例：
+
+```json
+{
+  "error": {
+    "message": "The upstream provider is temporarily unavailable.",
+    "type": "provider_error",
+    "code": "PROVIDER_UNAVAILABLE",
+    "request_id": "req-example-001"
+  }
+}
+```
+
+不得向调用方返回供应商 API Key、内部服务器信息或敏感配置。
+
+### 11.3 容错策略
+
+- 连接超时与读取超时分别配置。
+- 供应商限流时保留原始限流语义，并记录错误。
+- 同步任务失败不影响模型调用。
+- 数据库不可用时，不伪造成功调用记录。
+- 流式请求中断时尽可能终止上游请求，并保存最终状态。
+
+**重试语义**：
+
+- 仅对**连接建立失败或未收到响应头**的请求重试；已发送请求体后发生的超时不重试。
+- Chat 非流式请求在 `temperature > 0` 时非幂等，重试会双倍消耗 Token；重试仅适用于明确可安全重放的场景。
+- 流式请求不重试。
+- 重试次数上限 1 次，且必须在 Usage Record 中记录重试次数与最终状态。
+- 不默认跨账户或跨供应商自动切换。
+
+### 11.4 失败模式与降级
+
+| 场景 | 预期行为 |
+|---|---|
+| PostgreSQL 不可用 | 拒绝新的管理写操作；模型调用在路由与凭证已缓存的情况下可继续，但 Usage 写入失败并告警，不伪造成功记录 |
+| 主密钥解密失败 | 返回 `CREDENTIAL_INVALID` 或 `INTERNAL_ERROR`；不暴露密钥信息；记录告警 |
+| 路由指向已删模型 | 配置保存时校验；运行时返回 `MODEL_NOT_FOUND` 或 `MODEL_DISABLED` |
+| 凭证全部禁用 | 路由解析阶段返回 `CREDENTIAL_INVALID`；不自动切换账户 |
+| 供应商认证失败（401） | 标记凭证 `INVALID`（带 `invalid_reason`），返回 `PROVIDER_AUTH_FAILED` |
+| 供应商限流（429） | 保留限流语义，返回 `PROVIDER_RATE_LIMITED`；不自动重试 |
+| 同步任务失败 | 保留上次成功数据，记录失败状态；不影响调用链路 |
+| 流式客户端断开 | 释放上游订阅，收敛写入一条最终 Usage Record |
+| 流式容器超时 | 释放上游订阅，返回错误事件（如响应已开始），记录超时状态 |
+| 同步时模型消失 | 标记 `UNAVAILABLE`，保留 `last_seen_at`；不物理删除 |
+
+### 11.5 可观测性设计
+
+- 暴露结构化日志字段：`request_id`、`api_client_id`、`logical_model`、`provider_id`、`status`、`duration_ms`、`error_code`。
+- 暴露基础指标（如 `/actuator/metrics` 或等效端点）：
+    - 请求量（按接口、状态）。
+    - 错误率（按错误码）。
+    - 上游延迟分布（P50 / P95 / P99）。
+    - 同步任务成功率与最近执行时间。
+    - Usage 写入失败次数。
+- 日志中不出现 API Key、完整 Authorization 请求头、完整 Prompt/响应。
+- MVP 不强制接入 Prometheus，但指标命名与暴露方式为后续接入预留兼容性。
+
+## 12. 部署设计
+
+### 12.1 部署组成
+
+MVP 使用 Docker 部署。
+
+<div style="width:100%;overflow-x:auto;padding:12px 0;">
+  <div style="min-width:520px;max-width:700px;margin:0 auto;font-family:Arial,sans-serif;color:#263445;">
+    <div style="padding:12px;text-align:center;border:1px solid #cbd5e1;border-radius:7px;background:#f8fafc;font-weight:700;">外部访问</div>
+    <div style="text-align:center;padding:5px;color:#64748b;">↓</div>
+    <div style="padding:14px;border:1px solid #93c5fd;border-radius:8px;background:#eff6ff;">
+      <div style="font-weight:700;text-align:center;">Gateway Application</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;">
+        <div style="padding:11px;text-align:center;background:#fff;border-radius:6px;font-size:12px;">Backend API</div>
+        <div style="padding:11px;text-align:center;background:#fff;border-radius:6px;font-size:12px;">Admin Frontend</div>
+      </div>
+    </div>
+    <div style="text-align:center;padding:5px;color:#64748b;">↓</div>
+    <div style="padding:13px;text-align:center;border:1px solid #6ee7b7;border-radius:7px;background:#ecfdf5;">
+      <strong>PostgreSQL</strong>
+      <div style="font-size:11px;color:#64748b;margin-top:4px;">持久化业务数据</div>
+    </div>
+    <div style="text-align:center;padding:5px;color:#64748b;">↓</div>
+    <div style="padding:13px;text-align:center;border:1px solid #c4b5fd;border-radius:7px;background:#f5f3ff;">
+      <strong>External Cloud Providers</strong>
+      <div style="font-size:11px;color:#64748b;margin-top:4px;">Chat / Embedding APIs</div>
+    </div>
+  </div>
+</div>
+
+部署原则：
+
+- 后端和前端可以分别构建。
+- PostgreSQL 独立持久化。
+- 配置与密钥通过环境变量或安全配置注入。
+- 数据库提供持久化卷和备份机制。
+- 不要求本地部署模型服务。
+- 不引入非必要的中间件。
+
+**前端托管方式**：MVP 采用独立 Nginx 容器托管 Admin Frontend 静态资源，通过反向代理将 `/api/admin` 转发到后端；后端不托管前端静态资源。Docker Compose 中前后端为两个独立服务，共享网络。
+
+### 12.2 环境配置
+
+主要配置项：
+
+| 配置 | 用途 |
+|---|---|
+| `SPRING_PROFILES_ACTIVE` | 运行环境 |
+| `DATABASE_URL` | 数据库连接 |
+| `DATABASE_USERNAME` | 数据库用户名 |
+| `DATABASE_PASSWORD` | 数据库密码 |
+| `GATEWAY_ENCRYPTION_KEY` | 凭证加密主密钥（AES-256-GCM，Base64 编码 32 字节） |
+| `GATEWAY_ADMIN_SECRET` | 管理端初始化认证配置 |
+| `GATEWAY_BASE_URL` | Gateway 服务地址 |
+
+具体配置命名及密钥生成方式在工程实施阶段确定。
+
+禁止将生产环境密钥提交到代码仓库。Docker Compose 中通过 `env_file` 引用 `.env`，`.env` 在 `.gitignore` 中排除。
+
+**数据迁移与回滚**：
+
+- Flyway 迁移失败不自动回滚，需人工介入（先分析 `flyway_schema_history` 与失败 SQL）。
+- 迁移脚本遵循“前向兼容”原则：新增列允许为空或有默认值；删除列需在多个版本后执行。
+- 配置变更保留审计记录（谁、何时、改了什么）；配置回滚通过重新提交历史配置或恢复备份完成。
+
+## 13. 测试设计
+
+### 13.1 单元测试
+
+重点覆盖：
+
+- 模型映射规则。
+- 路由选择规则。
+- 供应商请求参数转换。
+- 供应商响应参数转换。
+- Token 数据解析。
+- 凭证加密与解密。
+- 免费政策状态处理。
+- 额度数据来源标识。
+- 异常转换。
+- `max_tokens` / `max_completion_tokens` 适配规则。
+- `scope_type` 与 `scope_reference` 组合校验。
+
+### 13.2 集成测试
+
+重点覆盖：
+
+- Provider、Account、Credential 管理。
+- 模型目录维护。
+- 路由配置与模型解析。
+- Chat API。
+- Embedding API。
+- SSE 流式响应（含客户端断开、容器超时、上游错误、超过 60 秒的长回答）。
+- Usage 记录。
+- Quota 快照。
+- 模型发现及同步失败处理。
+- 目录中消失模型的 `UNAVAILABLE` 处理。
+- 重试语义（连接建立失败重试、已发送请求体后超时不重试、流式不重试）。
+
+### 13.3 真实供应商验证
+
+至少使用实际云端模型 API 验证：
+
+1. 真实 Chat 请求。
+2. 真实 Embedding 请求。
+3. 流式响应。
+4. 无效 API Key。
+5. 供应商限流或异常。
+6. Token 使用量返回情况。
+7. 模型停用及凭证禁用后的调用行为。
+
+**测试数据隔离**：
+
+- 测试凭证应与正式使用凭证分离。
+- 测试使用独立的 Provider Account 与独立的逻辑模型路由，避免污染生产 Usage 统计。
+- 测试环境与生产环境的 Provider / Account / Credential 不共享。
+- 集成测试使用 Testcontainers PostgreSQL，不连接开发或生产数据库。
+
+### 13.4 外部项目集成测试
+
+通过实际调用验证：
+
+- PLV RAG 能够调用 Chat 和 Embedding。
+- PLV DevFlow 能够通过统一 API 调用模型。
+- 调用方不需要知道供应商原生 API 地址。
+- 更换逻辑模型映射后，调用方无需修改业务代码。
+- Gateway 不影响调用方自身的业务状态和工作流执行。
+
+## 14. 设计约束与后续实施
+
+### 14.1 MVP 实施优先级
+
+1. 建立工程基础和数据库。
+2. 实现 Provider、Account、Credential 管理。
+3. 实现 Provider Adapter 和第一个真实供应商。
+4. 实现统一 Chat API 和 SSE。
+5. 实现 Embedding API。
+6. 实现 Model Catalog 和逻辑模型路由。
+7. 实现 Usage 记录。
+8. 实现免费模型目录与政策维护。
+9. 实现 Quota 信息管理。
+10. 实现轻量管理界面。
+11. 接入 PLV RAG 和 PLV DevFlow。
+
+优先完成可实际使用的模型调用闭环，不因管理界面或自动化模型发现而延迟核心能力。
+
+### 14.2 暂不实现的能力
+
+- 智能模型自动评测和动态排名。
+- 复杂成本优化和智能调度。
+- 多租户及组织级权限体系。
+- 自动化供应商网页爬取平台。
+- 完整模型请求与响应内容审计。
+- 本地模型部署与运行。
+- 微服务拆分及独立消息队列。
+
+### 14.3 设计决策状态
+
+| 设计事项 | 当前状态 |
+|---|---|
+| 独立服务、模块化单体 | 已确认 |
+| Java 21 | 已确认 |
+| Spring Boot 4.2.0 | 已确认 |
+| OpenAI Compatible API | 已确认方向 |
+| Chat、Embedding、SSE | 已确认需求 |
+| WebClient + `SseEmitter` 流式方案 | 已确认 |
+| 多供应商、多账户、多 Key | 已确认需求 |
+| 官方信息同步 + 人工维护 | 已确认方向 |
+| 轻量管理界面 | 已确认方向 |
+| PostgreSQL | 已确认 |
+| AES-256-GCM 凭证加密 | 已确认（主密钥环境变量注入，`key_version` 预留，轮换 Runbook 定义） |
+| API Client Key 哈希存储 | 已确认（SHA-256，高熵随机 Key，不使用慢哈希） |
+| 首个供应商 OpenRouter | 已确认 |
+| 第二供应商 Groq | 已确认 |
+| 路由不跨账户自动切换 | 已确认 |
+| HTTP Client 最终实现 | 已确认（WebClient） |
+| 详细数据库字段与索引 | 开发前进一步确认 |
+
+本文档是系统详细设计的统一维护入口。后续实施中如发生重要架构调整，应优先更新本文件，避免产生多份内容重复的设计文档。
+
+## 15. 术语表
+
+| 首选词 | 英文 | 说明 |
+|---|---|---|
+| 供应商 | Provider | 云端模型 API 提供方 |
+| 账户 | Account | 供应商侧的账户或组织归属 |
+| 凭证 | Credential | 供应商 API Key 及其元数据 |
+| 模型 | Model | 供应商提供的具体模型 |
+| 模型能力 | Model Capability | CHAT、EMBEDDING 等能力标识 |
+| 逻辑模型 | Logical Model | 调用方使用的模型标识，经路由映射到实际模型 |
+| 路由 | Route | 逻辑模型到实际 Provider/Model/Account/Credential 的映射 |
+| 调用方 | API Client | 通过 Gateway 调用模型的客户端 |
+| 调用记录 | Usage Record | 一次模型调用的记录 |
+| 额度快照 | Quota Snapshot | 某一时刻获取或维护的额度数据 |
+| 免费政策 | Free Plan | 供应商免费使用政策及限制 |
+| 模型发现 | Model Discovery | 从供应商目录或人工维护获取模型信息 |
+| 适配器 | Provider Adapter | 屏蔽供应商 API 差异的组件 |
+| 流式响应 | SSE / Streaming | Server-Sent Events 流式输出 |
