@@ -1,7 +1,7 @@
 ---
 summary: 基于 RAG 的个人研发知识服务系统，提供语义检索、智能问答、REST API 与 MCP 接入，可作为 PLV DevFlow 的知识服务组件。
 type: software
-featured: false
+featured: true
 techStack:
   - Java
   - Spring Boot
@@ -35,7 +35,7 @@ stages:
     status: in_progress
     startedAt: 2026-12-11
     completedAt: null
-    summary: 完成 S0 基础设施与 M1 里程碑全部 27 项任务，核心知识服务闭环打通；继续推进 M2 独立 Web 应用与 M3 标准化接口。
+    summary: 完成 S0、M1 核心知识服务与 M2 独立 Web 应用里程碑；继续推进 M3 标准化接口与 M4 质量完善。
   - id: iteration
     status: not_applicable
     startedAt: null
@@ -75,6 +75,10 @@ changelog:
     title: M1 核心知识服务里程碑完成
     type: stage-completed
     note: M1 阶段 27 项任务全部完成，核心知识服务闭环打通：文档管理、文档处理、知识索引、混合检索、RAG 问答、来源引用、SSE 流式问答、异步任务、可观测性与效果评估均已落地。下一步进入 M2 独立 Web 应用与 M3 标准化接口。
+  - date: 2026-12-15
+    title: M2 独立 Web 应用里程碑完成
+    type: stage-completed
+    note: M2 5 项任务全部完成，Vue 3 + Naive UI 前端已覆盖知识管理、智能问答、模型配置与运行状态查看；M1 真实联调与 zhparser 中文分词切换同步完成，质量复测 Recall@5 达 77.8%。下一步进入 M3 REST API 与 MCP 标准化接口。
 ---
 # PLV 智能知识库问答系统
 
@@ -86,7 +90,7 @@ changelog:
 
 本项目建设一套 RAG 知识服务：集中管理研发文档，完成解析、切分与向量化，提供混合检索与智能问答，回答保留来源引用。系统可独立运行，也可作为知识服务组件接入 PLV DevFlow。
 
-**当前进度**：S0 基础设施与 **M1 核心知识服务里程碑**已全部完成；M1 27 项任务覆盖文档管理、处理、索引、混合检索、RAG 问答、来源引用、SSE 流式问答、异步任务、可观测性与效果评估，当前代码开发进度约 65%。下一步进入 M2 独立 Web 应用与 M3 标准化接口；检索侧此前发现的 `topK` 边界校验与中文分词问题纳入后续质量完善。
+**当前进度**：S0 基础设施、**M1 核心知识服务**与 **M2 独立 Web 应用**三个里程碑已全部完成；M2 交付 Vue 3 + Naive UI 前端，覆盖知识管理、智能问答、模型配置与运行状态查看，M1 真实联调完成并切换 `zhparser` 中文分词，质量复测 Recall@5 达 77.8%。当前代码开发进度约 80%。下一步进入 M3 REST API / MCP 标准化接口与 M4 质量完善。
 
 ## 核心功能
 

@@ -18,6 +18,16 @@ changes:
     note: 调整计划，PLV DevFlow 尚处于需求阶段未开发，移除 DevFlow 集成相关任务，M4 阶段改为质量完善与独立运行验证，REST API 与 MCP 仅保留预留集成接口能力。
   - date: 2026-12-11
     note: 接入 PLV Studio 开发进度：增加状态列与阶段权重配置；源文件保持不变。
+  - date: 2026-12-15
+    note: 完成 M2-01 前端项目初始化：前端技术栈确定为 Vue 3 + Naive UI + TypeScript + Vite 7，统一 HTTP 封装与主布局/路由骨架就绪，独立构建验证通过。
+  - date: 2026-12-15
+    note: 完成 M2-02 知识管理页面：文档上传/分页列表/详情版本/删除与处理状态轮询；后端按《系统部署与接口设计》9.5 补齐 GET /api/v1/tasks/{id} 任务查询接口（M3-05 的最小子集）。
+  - date: 2026-12-15
+    note: 完成 M2-03 智能问答页面：SSE 流式问答（Fetch Streaming）、来源引用展示、检索调试面板、多轮对话与拒答/错误提示；后端按《系统部署与接口设计》9.5-9.8 补齐知识服务最小子集（POST /api/v1/knowledge/query、/query/stream、/search），9.7 契约的 topK/includeCitations/usage 与 /knowledge/context、认证、限流留待 M3 完整实现。另发现 SSE 异步处理使用默认 SimpleAsyncTaskExecutor（Spring WARN），M3-04 须在 WebMvc 配置中设置专用 AsyncTaskExecutor。
+  - date: 2026-12-15
+    note: 完成 M2-05 基础运行状态查看：后端按《系统部署与接口设计》9.5/7.1 补齐系统接口最小子集（GET /api/v1/health 区分基础应用健康（数据库 SELECT 1 探测）与模型配置可用状态（CONFIGURED/NOT_CONFIGURED，不做真实模型探测），GET /api/v1/system/info 返回应用/版本/Java/Profile/启动时间/运行时长/JVM 概况，不含密钥与敏感部署信息）；部署探针语义由已暴露的 /actuator/health 承担（数据库异常返回 503），状态页面每 30 秒自动刷新；pom 启用 spring-boot-maven-plugin build-info 以提供应用版本。
+  - date: 2026-12-15
+    note: 完成 M2-04 模型配置页面：模型配置遵循设计经环境变量（PLV_RAG_*）提供，页面提供 LLM/Embedding 当前配置只读视图（供应商标识、API 地址、模型名称、密钥掩码、超时与重试）、真实调用连接测试及切换指引；后端新增 GET /api/v1/model-configs 与 POST /api/v1/model-configs/{llm|embedding}/connection-test（REST 不提供配置写入端点，切换 = 修改环境变量后重启，Embedding 切换后需重建索引代际），密钥不出接口（仅掩码），连接测试复用 Model 适配层并照常写入用量记录。
 ---
 
 # PLV RAG 开发任务计划
@@ -140,11 +150,11 @@ changes:
 
 | 任务ID | 任务内容 | 依赖 | 优先级 | 状态 | 验收标准 |
 |---|---|---|---|---|---|
-| M2-01 | 前端项目初始化：确定前端框架（Vue/React 等），搭建构建和部署流程 | S0-01 | P0 | pending | 前端项目可独立构建，通过 Nginx 服务静态资源 |
-| M2-02 | 知识管理页面：文档上传、文档列表、文档删除、处理状态查看 | M2-01, M1-02 | P0 | pending | 开发者可通过 Web 界面完成文档管理 |
-| M2-03 | 智能问答页面：提问、查看回答、查看来源引用、检索调试 | M2-01, M1-20 | P0 | pending | 支持独立完成知识管理和问答操作 |
-| M2-04 | 模型配置页面：Embedding 和 LLM 服务商、API 地址、模型名称配置 | M2-01, M1-19 | P0 | pending | 支持模型配置与切换 |
-| M2-05 | 基础运行状态查看：服务健康状态、系统信息 | M2-01, M1-24 | P0 | pending | 可查看基础运行状态 |
+| M2-01 | 前端项目初始化：确定前端框架（Vue/React 等），搭建构建和部署流程 | S0-01 | P0 | completed | 前端项目可独立构建，通过 Nginx 服务静态资源 |
+| M2-02 | 知识管理页面：文档上传、文档列表、文档删除、处理状态查看 | M2-01, M1-02 | P0 | completed | 开发者可通过 Web 界面完成文档管理 |
+| M2-03 | 智能问答页面：提问、查看回答、查看来源引用、检索调试 | M2-01, M1-20 | P0 | completed | 支持独立完成知识管理和问答操作 |
+| M2-04 | 模型配置页面：Embedding 和 LLM 服务商、API 地址、模型名称配置 | M2-01, M1-19 | P0 | completed | 支持模型配置与切换 |
+| M2-05 | 基础运行状态查看：服务健康状态、系统信息 | M2-01, M1-24 | P0 | completed | 可查看基础运行状态 |
 
 ## 6. 阶段 M3：标准化集成接口（REST API + MCP，预留能力）
 
