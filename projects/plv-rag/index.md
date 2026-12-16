@@ -12,7 +12,7 @@ techStack:
 owner: 吖飘
 startedAt: 2026-12-09
 releasedAt: null
-cover: /images/project-preview.svg
+cover: /images/projects/plv-rag/cover.png
 links: []
 documents:
   - project-overview
