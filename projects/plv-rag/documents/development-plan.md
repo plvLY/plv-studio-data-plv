@@ -6,11 +6,13 @@ progressPhases:
   - id: S0
     weight: 10
   - id: M1
-    weight: 55
+    weight: 50
   - id: M2
     weight: 15
   - id: M3
-    weight: 20
+    weight: 15
+  - id: M4
+    weight: 10
 changes:
   - date: 2026-12-11
     note: 初始版本，根据《项目概览》《系统总体架构设计》《系统详细设计》《系统部署与接口设计》整理开发任务。
@@ -28,6 +30,26 @@ changes:
     note: 完成 M2-05 基础运行状态查看：后端按《系统部署与接口设计》9.5/7.1 补齐系统接口最小子集（GET /api/v1/health 区分基础应用健康（数据库 SELECT 1 探测）与模型配置可用状态（CONFIGURED/NOT_CONFIGURED，不做真实模型探测），GET /api/v1/system/info 返回应用/版本/Java/Profile/启动时间/运行时长/JVM 概况，不含密钥与敏感部署信息）；部署探针语义由已暴露的 /actuator/health 承担（数据库异常返回 503），状态页面每 30 秒自动刷新；pom 启用 spring-boot-maven-plugin build-info 以提供应用版本。
   - date: 2026-12-15
     note: 完成 M2-04 模型配置页面：模型配置遵循设计经环境变量（PLV_RAG_*）提供，页面提供 LLM/Embedding 当前配置只读视图（供应商标识、API 地址、模型名称、密钥掩码、超时与重试）、真实调用连接测试及切换指引；后端新增 GET /api/v1/model-configs 与 POST /api/v1/model-configs/{llm|embedding}/connection-test（REST 不提供配置写入端点，切换 = 修改环境变量后重启，Embedding 切换后需重建索引代际），密钥不出接口（仅掩码），连接测试复用 Model 适配层并照常写入用量记录。
+  - date: 2026-12-16
+    note: 完成 M3-03 文档管理 REST 接口：实现重建索引接口 POST /api/v1/documents/{id}/reindex（M3-01 契约先行项落地）——单文档活动版本在当前活动索引代际内分批重新生成并覆盖写入向量（按 (chunk_id, generation_id) 先删后写、批次事务原子、覆盖期间当前代际继续提供检索、不创建新代际），新增 DOCUMENT_REINDEX 任务类型与受理服务（删除中/已删除 404、仅 COMPLETED 可重建 409、向量维度与代际锁定维度不一致时确定性失败并指引全量重建）；Idempotency-Key 幂等（重放命中 200 返回原任务、内容不匹配 409），幂等哈希能力抽为通用 canonicalRequestHash；契约同步修正 reindex 描述（单文档语义、补 200 幂等命中响应、去除里程碑标注）；新增 API 集成测试 6 个与处理器单元测试 6 个，回归 84 用例全部通过。
+  - date: 2026-12-16
+    note: 完成 M3-01 OpenAPI 契约：新增 doc/api/openapi.yaml（OpenAPI 3.0.3，15 路径 / 60 Schema / 12 公共错误响应），覆盖文档管理、知识服务（检索/问答/上下文/SSE 流式事件 Schema）、任务管理、系统接口与模型配置只读视图，统一响应包装、错误码全表、Bearer Token 安全声明、幂等头与分页参数组件化；契约为目标完整态——重建索引（M3-03）、问答 topK/includeCitations/usage 与 citationId、知识上下文（M3-04）、任务重试/取消与 CANCELED 状态（M3-05）为契约先行并在接口描述中标注实现里程碑，现有实现字段已逐项与 Java DTO 对照一致；引入 springdoc-openapi 3.3.0（Spring Boot 4 兼容线），Swagger UI 经 8081 验证实例实测可用（/v3/api-docs、/swagger-ui.html），Redocly lint 0 错误（唯一警告为 /health 恒 200 的设计语义）。
+  - date: 2026-12-16
+    note: "完成 M3-02 REST API 控制层：新增 BearerTokenAuthFilter 对 /api/v1/* 强制 Bearer Token（紧随请求可观测性过滤器注册，X-Request-Id 贯穿认证拒绝响应），未提供认证信息（缺失头/非 Bearer 方式）返回 401 UNAUTHORIZED、Bearer 凭证不匹配或为空返回 401 INVALID_TOKEN（常量时间比较），错误响应复用统一 ApiResponse 结构；放行路径经 plv.rag.auth.permit-paths 可配置（默认 /api/v1/health、/v3/api-docs/**、/swagger-ui/**、/swagger-ui.html、/actuator/**、/mcp 匿名），PLV_RAG_API_TOKEN 未配置时认证禁用（本地开发/测试无需凭证）；Web 前端 Token 由代理层注入（vite dev 代理读取 frontend/.env.local 或环境变量 PLV_RAG_API_TOKEN 注入 Authorization，Nginx 配置迁移为 envsubst 模板并对未携带 Authorization 的请求注入系统 Token、外部集成与 MCP 客户端自带 Token 原样透传），浏览器不接触 Token；新增认证单元测试（9）与集成测试（5，webAppContextSetup 显式注册过滤器链），回归 api 包+配置+可观测性 70 用例通过；8081 双实例实测无 Token/错误 Token/正确 Token/健康检查/OpenAPI 文档/Swagger UI/actuator 七场景全部符合预期；另修复 start-dev.ps1 在 Windows PowerShell 5.1 下按 GBK 误读 UTF-8 无 BOM 的 .env 导致 PLV_RAG_API_TOKEN 解析失败的问题（Get-Content 显式 -Encoding UTF8）；springdoc 补充声明与契约一致的 bearerAuth 安全方案（Swagger UI 出现 Authorize 入口，健康检查以空 @SecurityRequirements 声明匿名对齐契约 security: []）。"
+  - date: 2026-12-16
+    note: 完成 M3-04 知识服务 REST 接口：问答契约字段补齐（topK 1-20 缺省 5、includeCitations 缺省 true 仅影响响应引用、RagUsage 模型用量透出 9.7 usage 字段、Citation 增加 citationId 取 chunkId 字符串形式可追溯）、新增知识上下文接口 POST /api/v1/knowledge/context（检索 + Token 预算组装：topK/maxTokens 参数约束与 MCP 一致、CJK 与 ASCII 混合估算、按得分顺序整条纳入至少保留 1 条、truncated 标记与片段明细溯源，M3-08 MCP 复用同一 KnowledgeContextService）、LlmService 增加 chatWithUsage 同步返回 Token 用量（chat 委托、观测记录不变）、WebMvc 配置受控异步执行器替代 SimpleAsyncTaskExecutor（Spring 7 configureAsyncSupport + 有界线程池 mvc-async-，M2-03 遗留启动 WARN 消除）；新增 KnowledgeContextServiceTest 单元测试 4 个、KnowledgeControllerTest 补充契约字段与 context 端点用例 6 个，回归全量（排除 3 个存量环境失败类）通过。
+  - date: 2026-12-16
+    note: 完成 M3-05 任务管理 REST 接口：新增 POST /api/v1/tasks/{id}/retry（仅 FAILED 任务可重试，数据库原子 UPDATE 状态守卫防并发、重置自动重试计数、错误信息保留供追溯，支持 Idempotency-Key 幂等——幂等命中返回 200 与任务当前状态、新受理 202）、POST /api/v1/tasks/{id}/cancel（仅 PENDING 任务可取消 → CANCELED，执行中与终态 409）；TaskStatus 增加 CANCELED 状态（文档删除流程对未完成任务的取消同步迁移至该状态）；TaskActionService 统一重试/取消用例；契约同步（TaskType 补 DOCUMENT_REINDEX、去除 M3-05 里程碑标注、retry 补幂等命中 200 响应）；新增 TaskActionApiTest 7 用例（重试 202/幂等 200/非 FAILED 409/404、取消 202/CANCELED 透出/执行中 409/404），回归全量（排除 3 个存量环境失败类）通过。
+  - date: 2026-12-16
+    note: 完成 M3-06 系统接口：GET /api/v1/health 与 GET /api/v1/system/info 已随 M2-05 实现并经逐字段与契约核对完全对齐（HealthStatus 四字段 UP/DOWN + CONFIGURED/NOT_CONFIGURED、SystemInfo 七字段 + JvmInfo 三字段），M3-02 补齐认证语义后验收达标——健康检查匿名访问（认证过滤器放行 + @SecurityRequirements 与契约 security:[] 一致）、系统信息需认证且不含密钥、连接串、存储路径与 Token 等敏感信息；SystemControllerTest 覆盖健康 UP/DOWN 分支与脱敏断言；8081 实测四场景（health 匿名 200 四字段正确、system/info 无 Token 401、带 Token 200 字段完整、响应体敏感信息扫描 clean）。
+  - date: 2026-12-17
+    note: 完成 M3-07 MCP 服务：引入 spring-ai-starter-mcp-server-webmvc（Spring AI 2.1.0，MCP Java SDK 2.2.0，与 Boot 4.2/Framework 7.1 同线，mcp-json-jackson3 序列化与项目 Jackson 3 一致），`spring.ai.mcp.server.protocol=stateless` 无状态 Streamable HTTP 传输暴露 /mcp 端点（request-timeout 120s 覆盖 LLM 调用链路）；认证收敛——/mcp 从放行清单移除，与 REST 共用 BearerTokenAuthFilter 同一集成 Token 与 401 双码语义（10.2）；工具经 McpServerCustomizer 在服务器构建时注册（规避 SDK 中 SyncToolSpecification Bean 收集路径在 STATELESS 模式下因 immediateExecution 时序导致工具不生效的问题）；实现 10.3 初始工具集三个知识服务工具（knowledge_search/knowledge_query/knowledge_get_context，直接调用 RetrievalService/RagService/KnowledgeContextService，不经 HTTP 回环），输入 Schema 与 10.4 逐项对齐（query/question minLength=1、topK 1-20 缺省 5、maxTokens 100-12000 缺省 4000、includeCitations 缺省 true、documentIds UUID 数组仅 search 提供），结果同时输出 structuredContent 与可读 content 并保留引用来源（10.5），错误按 10.6 分层——SDK 参数 Schema 校验（-32602 语义）→ 工具入参 INVALID_REQUEST → 业务 ApiException 透传错误码 → 未知异常 INTERNAL_ERROR 脱敏，统一以 isError=true 的 MCP Tool Error 返回且不暴露堆栈；新增 McpToolSupport/McpKnowledgeTools/McpToolSchemas/McpToolsConfiguration 与测试 25 用例（工具适配 5、端点协议 10：initialize 协商/tools/list Schema 约束/tools/call structuredContent 与 Tool Error/notifications 202/GET 405/ping/未知工具协议错误、支撑 8、认证集成 3）；全量回归（排除 3 个存量环境失败类）通过。
+  - date: 2026-12-17
+    note: 完成 M3-08 MCP 工具契约与错误码文档：新增 doc/api/mcp-tools.md（/mcp 端点 Streamable HTTP + STATELESS 协议行为（initialize 协商/notifications 202/GET 405/ping/未知工具协议错误）、Bearer Token 认证 401 双码、三个工具输入 Schema 逐字段对齐 McpToolSchemas（query/question minLength=1、topK 1-20 缺省 5、maxTokens 100-12000 缺省 4000、includeCitations 缺省 true、documentIds UUID 数组、additionalProperties=false）、输出 structuredContent Schema 对齐 McpKnowledgeTools payload（SearchHit/SourceLocator/Citation/Usage 逐字段；标注 MCP Citation 直接使用领域 RagCitation 不含 REST content 字段的差异、refused/grounded=!refused 语义、拒答 usage=null）、content 可读文本格式、10.6 四层错误分层与 [错误码] 安全说明 文本格式及层 2/3 参数校验错误消息清单、配置项与契约管理约束）与 doc/api/error-codes.md（16 错误码全表与 HTTP 状态（ACCESS_DENIED 预留、RATE_LIMITED M3-09 预留、SERVICE_UNAVAILABLE 罕用）、REST 统一错误响应结构（ApiResponse/ErrorResponse + 401 双码语义与常量时间比较）、MCP 错误返回形式（JSON-RPC 协议错误/Tool Error/HTTP 认证错误分层）、错误码触发场景对照（REST 接口维度基于 GlobalExceptionHandler 与 ApiException 实际抛点、MCP 工具维度透传清单）、安全脱敏要求与错误码管理约束）；两份文档与 ErrorCode 枚举、openapi.yaml ErrorCode 枚举及 M3-07 实现逐项核对一致。
+  - date: 2026-12-17
+    note: 完成 M3-09 请求限流：RateLimitFilter（注册于请求可观测性过滤器之后、认证过滤器之前——限流先于认证生效，未认证请求同样计数，429 响应携带 X-Request-Id）+ SlidingWindowRateLimiter 内存滑动窗口计数（环形分桶、被拒请求不计数、Clock 可注入；不引入独立限流中间件，9.10）；三维度独立阈值——upload（POST /api/v1/documents，30）、model（/api/v1/knowledge/** 与 /mcp，120，知识服务均为模型调用链路）、default（其余 300），默认 60s 窗口经 PLV_RAG_RATE_LIMIT_* 可配与整体停用；健康检查 /api/v1/health 不限流（部署探针），Swagger/OpenAPI/actuator 不在作用路径；超限返回 429 + RATE_LIMITED 统一错误结构 + Retry-After 近似等待秒数；顺带修复全局异常处理未覆盖 MissingServletRequestPartException（无 file 字段的 multipart 请求误返 500）→ 400 INVALID_REQUEST；新增 SlidingWindowRateLimiterTest 单元测试 6 用例与集成测试 3 类 4 用例（RateLimitIntegrationTest 维度隔离、RateLimitDefaultDimensionTest 429+Retry-After、RateLimitAuthOrderIntegrationTest 限流先于认证）；契约同步——openapi.yaml 去除限流里程碑标注、error-codes.md v1.1.0（RATE_LIMITED 使用中 + 3.3 限流章节 + MCP HTTP 层 429）、mcp-tools.md 补 /mcp 限流语义与配置项、.env.example 补 PLV_RAG_RATE_LIMIT_*。
+  - date: 2026-12-17
+    note: 完成 M4-01 评估集与质量验收基线：补齐评估指标实现——检索 P95（EvaluationSampleDetail.retrievalDurationMs 逐样本计时 + nearest-rank 95 百分位聚合）、解析成功率（预期来源文档 COMPLETED 占比，DocumentRepository.findByTitleInAndStatusNotIn）、逐样本引用摘要（citationSummaries，诊断依据）；新建可复现评估入口 EvaluationQualityIT + scripts/run-evaluation.ps1（语料导入 → bge-m3 索引重建 → 21 样本 FULL 评估 → metrics/details/config-snapshot 导出至 backend/target/evaluation/，PLV_RAG_REAL_INTEGRATION 门控）；修复 RealIntegrationIT 残留清理外键缺陷（先 UPDATE documents SET current_version_id = NULL 再删 document_versions，10/10 重跑通过）；产出 doc/evaluation-m4-01-report.md 基线报告（zhparser 分词、deepseek-v4.1-flash + bge-m3）：解析成功率 100% ✅、检索 P95 901ms ✅（贴线）、Recall@5 77.8%（14/18）❌、引用准确率 16.7%（15/90）❌、拒答正确率 0%（阈值 0.008 与 RRF 分数量级不匹配 + LLM 层未拒答）❌、一致性率 100%；根因分析：引用粒度=全部 Top-5 上下文（每回答 5 条引用仅 1-2 条来自预期章节）、4 个 Recall 未命中样本章节粒度错位；M4-02 优化方向已记录（引用粒度收紧 / 阈值相对化 / 切分与检索调参）。
 ---
 
 # PLV RAG 开发任务计划
@@ -162,21 +184,21 @@ REST API 与 MCP 作为预留集成接口，供未来外部系统（包括后续
 
 | 任务ID | 任务内容 | 依赖 | 优先级 | 状态 | 验收标准 |
 |---|---|---|---|---|---|
-| M3-01 | 编写 OpenAPI 3.x 契约文件 `openapi.yaml`：文档管理、知识检索、RAG 问答、SSE 流式、任务管理、系统接口 | M1-02, M1-18, M1-20, M1-23 | P0 | pending | REST API 契约与 Java DTO 保持一致，Swagger UI 可用 |
-| M3-02 | 实现 REST API 控制层：统一 `/api/v1` 前缀，Bearer Token 认证，统一请求/响应结构，错误码规范 | M3-01 | P0 | pending | 外部程序可通过标准接口调用知识能力，未认证返回 401 |
-| M3-03 | 实现文档管理 REST 接口：上传、分页查询、详情、版本、重建索引、删除 | M3-02 | P0 | pending | 文档上传返回任务 ID，任务状态可查询 |
-| M3-04 | 实现知识服务 REST 接口：检索、普通问答、知识上下文获取、SSE 流式问答 | M3-02 | P0 | pending | 检索返回真实来源，RAG 回答提供有效引用，SSE 支持正常结束和异常 |
-| M3-05 | 实现任务管理 REST 接口：查询任务、重试失败任务、取消任务 | M3-02 | P0 | pending | 异步任务可查询进度、重试、取消 |
-| M3-06 | 实现系统接口：健康检查、系统基本信息（不返回敏感信息） | M3-02 | P0 | pending | 健康检查可匿名访问，系统信息不暴露密钥 |
-| M3-07 | 实现 MCP 服务：Streamable HTTP 传输，`/mcp` 端点，Bearer Token 认证，三个工具（knowledge_search/knowledge_query/knowledge_get_context） | M1-18, M1-20 | P1 | pending | MCP 工具直接调用 Application Services，不通过 HTTP loopback 调用 REST API，结果保留引用来源 |
-| M3-08 | 编写 MCP 工具契约文档 `mcp-tools.md` 和错误码文档 `error-codes.md` | M3-07 | P1 | pending | MCP 工具输入输出 Schema 与实现一致 |
-| M3-09 | 实现请求限流：内存滑动窗口计数（不引入独立限流中间件），文件上传独立阈值，超限返回 429 + RATE_LIMITED | M3-02 | P2 | pending | 超限请求返回 HTTP 429，上传接口独立限流生效 |
+| M3-01 | 编写 OpenAPI 3.x 契约文件 `openapi.yaml`：文档管理、知识检索、RAG 问答、SSE 流式、任务管理、系统接口 | M1-02, M1-18, M1-20, M1-23 | P0 | completed | REST API 契约与 Java DTO 保持一致，Swagger UI 可用 |
+| M3-02 | 实现 REST API 控制层：统一 `/api/v1` 前缀，Bearer Token 认证，统一请求/响应结构，错误码规范 | M3-01 | P0 | completed | 外部程序可通过标准接口调用知识能力，未认证返回 401 |
+| M3-03 | 实现文档管理 REST 接口：上传、分页查询、详情、版本、重建索引、删除 | M3-02 | P0 | completed | 文档上传返回任务 ID，任务状态可查询 |
+| M3-04 | 实现知识服务 REST 接口：检索、普通问答、知识上下文获取、SSE 流式问答 | M3-02 | P0 | completed | 检索返回真实来源，RAG 回答提供有效引用，SSE 支持正常结束和异常 |
+| M3-05 | 实现任务管理 REST 接口：查询任务、重试失败任务、取消任务 | M3-02 | P0 | completed | 异步任务可查询进度、重试、取消 |
+| M3-06 | 实现系统接口：健康检查、系统基本信息（不返回敏感信息） | M3-02 | P0 | completed | 健康检查可匿名访问，系统信息不暴露密钥 |
+| M3-07 | 实现 MCP 服务：Streamable HTTP 传输，`/mcp` 端点，Bearer Token 认证，三个工具（knowledge_search/knowledge_query/knowledge_get_context） | M1-18, M1-20 | P1 | completed | MCP 工具直接调用 Application Services，不通过 HTTP loopback 调用 REST API，结果保留引用来源 |
+| M3-08 | 编写 MCP 工具契约文档 `mcp-tools.md` 和错误码文档 `error-codes.md` | M3-07 | P1 | completed | MCP 工具输入输出 Schema 与实现一致 |
+| M3-09 | 实现请求限流：内存滑动窗口计数（不引入独立限流中间件），文件上传独立阈值，超限返回 429 + RATE_LIMITED | M3-02 | P2 | completed | 超限请求返回 HTTP 429，上传接口独立限流生效 |
 
 ## 7. 阶段 M4：质量完善与独立运行验证
 
 | 任务ID | 任务内容 | 依赖 | 优先级 | 状态 | 验收标准 |
 |---|---|---|---|---|---|
-| M4-01 | 建立检索及问答评估集，完成质量验收：Recall@5 ≥85%、引用准确率 ≥90%、解析成功率 100%、检索 P95 ≤1s | M1-26, M1-27 | P1 | pending | 质量指标基于固定评估集、明确计算方法和可复现测试记录 |
+| M4-01 | 建立检索及问答评估集，完成质量验收：Recall@5 ≥85%、引用准确率 ≥90%、解析成功率 100%、检索 P95 ≤1s | M1-26, M1-27 | P1 | completed | 质量指标基于固定评估集、明确计算方法和可复现测试记录 |
 | M4-02 | 优化检索和问答质量：调整检索参数、切分策略、模型参数 | M4-01 | P1 | pending | 质量指标达到验收标准 |
 | M4-03 | 完善调用观测及成本统计：Token 用量统计、按时间范围查看统计数据 | M1-24, M1-25 | P2 | pending | 可查看模型调用成本统计 |
 | M4-04 | 验证独立运行：不依赖任何外部工作流系统，知识服务完整独立运行，文档管理、检索、问答、模型配置等核心功能正常 | M3-02, M3-07 | P1 | pending | 知识服务独立运行正常，不依赖 DevFlow Workflow 或 Agent Runtime |

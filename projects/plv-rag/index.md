@@ -35,7 +35,7 @@ stages:
     status: in_progress
     startedAt: 2026-12-11
     completedAt: null
-    summary: 完成 S0、M1 核心知识服务与 M2 独立 Web 应用里程碑；继续推进 M3 标准化接口与 M4 质量完善。
+    summary: 完成 S0、M1 核心知识服务、M2 独立 Web 应用与 M3 标准化接口里程碑；继续推进 M4 质量完善与独立运行验证。
   - id: iteration
     status: not_applicable
     startedAt: null
@@ -48,10 +48,6 @@ changelog:
     type: project-start
     note: 完成需求文档首版，明确 RAG 知识服务定位与独立运行、接口标准化原则。
   - date: 2026-12-09
-    title: 定位调整
-    type: architecture-change
-    note: 增加 REST API、MCP 与 PLV DevFlow 集成要求，厘清知识服务与研发工作流的职责边界。
-  - date: 2026-12-09
     title: 需求分析阶段完成
     type: stage-completed
     note: 需求文档定稿，明确功能清单、技术约束、验收标准与六段建设阶段。
@@ -63,14 +59,6 @@ changelog:
     title: 开发任务计划定稿
     type: stage-completed
     note: 按 S0～M4 拆分开发任务与验收标准；DevFlow 尚未开发，M4 调整为质量完善与独立运行验证，REST API 与 MCP 仅保留预留接口。项目同步进入开发实现阶段。
-  - date: 2026-12-13
-    title: 文档处理与索引代际能力就绪
-    type: feature-release
-    note: S0 基础设施全部完成，M1-01～M1-13 完成文档管理、解析清洗切分、Embedding 接入与索引代际切换；Processing 模块 52 项测试通过，端到端链路待异步任务接入。
-  - date: 2026-12-13
-    title: 混合检索与 RAG 问答主链路就绪
-    type: feature-release
-    note: M1-14～M1-20 完成索引构建重建、向量与关键词检索、RRF 混合检索、统一检索结果 DTO、Model 适配层及 RAG 问答编排；来源引用、SSE 流式问答与异步任务编排进入下一阶段。
   - date: 2026-12-14
     title: M1 核心知识服务里程碑完成
     type: stage-completed
@@ -79,6 +67,10 @@ changelog:
     title: M2 独立 Web 应用里程碑完成
     type: stage-completed
     note: M2 5 项任务全部完成，Vue 3 + Naive UI 前端已覆盖知识管理、智能问答、模型配置与运行状态查看；M1 真实联调与 zhparser 中文分词切换同步完成，质量复测 Recall@5 达 77.8%。下一步进入 M3 REST API 与 MCP 标准化接口。
+  - date: 2026-12-17
+    title: M3 标准化接口里程碑完成
+    type: stage-completed
+    note: M3 9 项任务全部完成，OpenAPI 契约、Bearer Token 认证、知识服务与任务管理 REST 接口、系统接口、MCP 服务与工具契约、请求限流均已落地。下一步进入 M4 质量完善与独立运行验证。
 ---
 # PLV 智能知识库问答系统
 
@@ -90,7 +82,7 @@ changelog:
 
 本项目建设一套 RAG 知识服务：集中管理研发文档，完成解析、切分与向量化，提供混合检索与智能问答，回答保留来源引用。系统可独立运行，也可作为知识服务组件接入 PLV DevFlow。
 
-**当前进度**：S0 基础设施、**M1 核心知识服务**与 **M2 独立 Web 应用**三个里程碑已全部完成；M2 交付 Vue 3 + Naive UI 前端，覆盖知识管理、智能问答、模型配置与运行状态查看，M1 真实联调完成并切换 `zhparser` 中文分词，质量复测 Recall@5 达 77.8%。当前代码开发进度约 80%。下一步进入 M3 REST API / MCP 标准化接口与 M4 质量完善。
+**当前进度**：S0 基础设施、**M1 核心知识服务**、**M2 独立 Web 应用**与 **M3 标准化接口**四个里程碑已全部完成；M3 交付 OpenAPI 契约、Bearer Token 认证、知识服务与任务管理 REST 接口、MCP 服务与工具契约及请求限流。当前代码开发进度约 93%，正在推进 M4 质量完善与独立运行验证。
 
 ## 核心功能
 
