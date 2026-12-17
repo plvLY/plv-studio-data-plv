@@ -8,6 +8,8 @@ changes:
     note: 统一采用 HTML Inline CSS 表达架构图、业务流程及系统调用关系。
   - date: 2026-12-14
     note: 补充 Usage 写入时序、非功能性需求、演进量化阈值；澄清同步链路措辞；标注架构图中的示例占位。
+  - date: 2026-12-16
+    note: 补充适配器可选扩展能力（目录发现、额度查询）与 apiclient/audit 包边界，与详细设计及开发计划修订对齐。
 ---
 # PLV AI Gateway 系统总体架构设计
 
@@ -440,6 +442,8 @@ Spring Boot 版本已锁定为 4.2.0；其余依赖版本以工程初始化时�
 | Provider Adapter | 适配不同供应商的 API、认证和响应格式 |
 | Usage Tracker | 记录模型调用、Token 使用量和调用状态 |
 | Quota Tracker | 管理额度快照及额度使用情况 |
+| API Client Manager | 管理调用方（API Client）及访问凭证的签发、哈希存储与吊销 |
+| Audit Logger | 记录管理端敏感操作的审计信息 |
 | API Gateway | 提供统一模型调用 API、认证及请求处理 |
 | Admin Console | 提供模型资源及使用情况的管理界面 |
 
@@ -462,6 +466,7 @@ plv.gateway
 ├── provider
 ├── account
 ├── credential
+├── client
 ├── model
 ├── freeplan
 ├── discovery
@@ -469,6 +474,7 @@ plv.gateway
 ├── adapter
 ├── usage
 ├── quota
+├── audit
 ├── api
 ├── admin
 └── shared

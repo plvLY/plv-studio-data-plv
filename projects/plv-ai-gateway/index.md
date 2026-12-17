@@ -1,14 +1,17 @@
 ---
-summary: 面向 PLV 自有研发项目的统一云端 AI 模型接入与管理服务，提供统一 API、Provider Adapter、模型目录、凭证管理、用量统计与免费模型发现能力。
+summary: 面向 PLV 自有研发项目的统一云端 AI 模型接入与管理服务，以 Provider Adapter、显式静态路由、凭证加密与真实调用预算门禁为核心，提供统一 API、模型目录、用量统计与免费模型发现能力。
 type: software
 featured: false
 techStack:
   - Java 21
   - Spring Boot 4.2.0
+  - Maven
   - WebClient
   - PostgreSQL
   - Flyway
   - Vue 3
+  - OpenAPI
+  - Docker
 owner: 吖飘
 startedAt: 2026-12-13
 releasedAt: null
@@ -28,8 +31,13 @@ stages:
   - id: design
     status: completed
     startedAt: 2026-12-13
-    completedAt: 2026-12-14
-    summary: 完成总体架构、详细设计与 MVP 开发计划，锁定 Provider Adapter、静态路由、凭证安全与供应商选型。
+    completedAt: 2026-12-17
+    summary: 完成总体架构、详细设计与 MVP 开发计划，补充 API Client、审计、密钥环、管理端认证与真实调用预算门禁等决策。
+  - id: development
+    status: in_progress
+    startedAt: 2026-12-17
+    completedAt: null
+    summary: 按工程基础、资源管理、调用闭环、目录路由、可观测性与集成里程碑推进，进度见开发计划任务表。
   - id: iteration
     status: not_applicable
     startedAt: null
@@ -44,7 +52,15 @@ changelog:
   - date: 2026-12-14
     title: 方案设计完成
     type: stage-completed
-    note: 总体架构与详细设计定稿，完成 MVP 开发计划；锁定 Spring Boot 4.2.0、WebClient + SseEmitter、环境变量注入主密钥，以及 OpenRouter / Groq 供应商选型。
+    note: 总体架构与详细设计定稿，完成 MVP 开发计划；锁定 Spring Boot 4.2.0、WebClient + SseEmitter、凭证加密存储，以及 OpenRouter / Groq 供应商选型。
+  - date: 2026-12-16
+    title: 可行性评审修订
+    type: architecture-change
+    note: 补充 API Client 生命周期、审计日志与凭证连接验证；密钥轮换改为密钥环方案并允许短暂重启；管理端认证定为 X-Admin-Token；最小用量写入前移，并补充目录发现、额度查询、SSE 异常路径与数据治理要求。
+  - date: 2026-12-17
+    title: 开发计划定稿
+    type: stage-completed
+    note: 开发计划按六个优先级阶段重构并接入 PLV Studio 进度；统一 API 契约在调用闭环启动前冻结，任务表补充状态、规模与优先级，新增真实调用预算门禁与备选供应商池策略。
 ---
 # PLV AI Gateway
 
@@ -53,17 +69,17 @@ changelog:
 ## 概览
 
 - **问题**：不同模型供应商的 API 协议、模型标识、认证方式、调用限制和免费政策各不相同，项目独立接入会重复开发，且难以统一掌握模型资源、API Key 与使用情况。
-- **方案**：建设独立部署的 AI Gateway，通过 Provider Adapter 隔离供应商差异，通过模型目录与静态路由解析逻辑模型，通过账户与凭证管理集中维护接入资源，并记录调用与额度数据。
+- **方案**：建设独立部署的 AI Gateway，通过 Provider Adapter 隔离供应商差异，通过模型目录与静态路由解析逻辑模型，通过账户与凭证管理集中维护接入资源；引入 API Client 与审计，记录调用、额度数据，并以预算门禁约束真实供应商调用。
 - **价值**：统一接入、集中管理、资源发现、使用可观测、降低调用方耦合，并沉淀可复用的模型网关能力。
 - **受众**：第一阶段面向 PLV 自有研发项目，主要包括 PLV RAG、PLV DevFlow，以及兼任管理员的独立开发者。
 - **范围**：包含供应商管理、账户与凭证管理、模型目录、免费模型发现、统一模型调用、用量统计与轻量管理界面；不含本地模型部署、多租户、复杂 RBAC、智能调度与商业化平台能力。
 
-**当前进度**：项目定位、总体架构、详细设计与 MVP 开发计划已完成；当前处于开发准备阶段，尚未进入编码实现。首个真实供应商锁定 OpenRouter，第二供应商为 Groq；MVP 路由采用显式静态映射，不自动跨账户切换。
+**当前进度**：需求、总体架构与详细设计已完成，MVP 开发计划按六个优先级阶段定稿并接入站点进度；当前处于工程初始化准备阶段，统一 API 契约将在调用闭环启动前冻结。首个真实供应商锁定 OpenRouter，第二供应商为 Groq；MVP 路由采用显式静态映射，真实调用受预算门禁约束。
 
 ## 核心功能
 
 - **供应商管理**：维护 Provider 及其接入信息，通过 Adapter 隔离不同供应商 API 差异。
-- **账户与凭证管理**：支持同一供应商下多账户、多 API Key，凭证加密存储并脱敏输出。
+- **账户与凭证管理**：支持同一供应商下多账户、多 API Key，管理调用方 API Client，凭证加密存储并脱敏输出，关键操作写入审计记录。
 - **模型目录**：统一维护模型标识、能力、可用状态与信息来源。
 - **免费模型发现**：从官方 API / 文档同步免费模型政策，并支持人工补充与修正。
 - **统一模型调用**：提供 OpenAI Compatible 风格的 Chat、Embedding 与 SSE 流式接口。
@@ -75,6 +91,8 @@ changelog:
 - **模块化单体**：初期采用单一 Spring Boot 应用，通过包结构与模块接口管理边界，不提前微服务化。
 - **Provider Adapter**：供应商差异集中在适配层，调用方只依赖统一 API 与逻辑模型标识。
 - **显式静态路由**：MVP 按预配置映射解析 Provider、Model、Account 与 Credential，不基于价格或负载动态调度，也不自动跨账户切换。
-- **凭证安全**：API Key 加密存储，主密钥通过环境变量注入，日志和响应中不暴露完整凭证。
+- **凭证安全**：API Key 加密存储，主密钥以密钥环方式通过环境变量注入，日志和响应中不暴露完整凭证。
+- **管理端隔离**：管理 API 使用独立的 `X-Admin-Token` 认证，令牌仅保存在内存，与模型调用凭证分离。
 - **数据可信**：免费政策、额度与使用量均标记数据来源，估算值与官方值明确区分。
+- **预算门禁**：真实供应商调用有每日与阶段预算上限，Embedding 使用批量输入，免费额度不足时按备选供应商池处理。
 - **渐进建设**：优先打通真实调用闭环，再补齐模型目录、统计、管理界面与外部项目接入。

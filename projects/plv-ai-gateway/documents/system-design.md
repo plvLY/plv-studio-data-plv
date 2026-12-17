@@ -6,6 +6,12 @@ changes:
     note: 建立系统详细设计，整合核心模块、API、数据模型、模型调用及资源管理方案。
   - date: 2026-12-14
     note: 定稿 Adapter 接口边界；补充参数适配、Embedding 维度、路由约束、凭证字段、Free Plan 枚举、消失模型处理、Usage 字段、Key 哈希算法、重试语义、API 版本策略、限流、前端托管、测试隔离、术语表、单一事实来源、失败模式、可观测性、迁移回滚；同步决策状态表。
+  - date: 2026-12-16
+    note: 可行性评审修订：补充 API Client 与审计模块/接口/表；密钥轮换改为密钥环配置；明确管理端认证；新增自适应扩展端口（目录发现、额度查询）与 PROVIDER_QUOTA_EXHAUSTED；补充 SSE 流内错误/注释行/慢消费处理；修正 PostgreSQL 不可用失败模式；补充 usage.retry_count、ESTIMATED 估算说明、数据保留清理与备份验收。
+  - date: 2026-12-17
+    note: 免费额度与资源策略：补充 Embedding 批量输入与向量维度校验；明确免费层供应商的隐私边界；同步备选供应商池与真实调用预算门禁（见 development-plan.md §4.10）。
+  - date: 2026-12-17
+    note: 执行评审修订：管理端令牌口径统一为仅内存保存，不写入 localStorage/sessionStorage 或其他持久/会话存储。
 ---
 # PLV AI Gateway 系统详细设计
 
@@ -50,7 +56,7 @@ changes:
 | HTTP 客户端 | WebClient |
 | 流式响应 | WebClient + SseEmitter |
 
-**单一事实来源约定**：系统决策与约束（如“不保存完整 Prompt”“不伪造额度”“不跨账户轮换”）只在本文档定义。`project-overview.md`、`system-architecture.md`、`development-plan-ds.md` 等文档引用章节号或结论，不复述细节，避免多处维护产生不一致。
+**单一事实来源约定**：本文档是系统决策与约束的权威来源；`project-overview.md`、`system-architecture.md`、`development-plan.md`、`README.md` 中涉及设计决策的内容仅为摘要，并应尽量引用本文档章节号；文档之间出现不一致时，以本文档为准，并优先回写修正其他文档。
 
 术语统一见第 15 节术语表；正文首次出现时中英并列，之后统一使用首选词。
 
@@ -70,6 +76,8 @@ changes:
 | Adapter | 供应商 API 适配 | 外部 API 请求与响应 |
 | Usage | 调用记录及 Token 统计 | Usage Record |
 | Quota | 额度信息及使用情况 | Quota Snapshot |
+| API Client | 调用方身份与访问凭证管理 | API Client、API Client Key 哈希 |
+| Audit | 管理端敏感操作审计 | Audit Log |
 | API | 统一模型 API 和管理 API | API Request / Response |
 | Admin | 管理界面所需业务接口 | 管理数据视图 |
 
@@ -282,12 +290,16 @@ Embedding 需要特别校验：
 
 向量维度不一致时，不允许静默截断或补齐。
 
+**批量输入**：`/v1/embeddings` 的 `input` 必须支持一次提交多条文本（字符串数组），Gateway 按供应商批量限制拆分为一次或多次上游请求；调用方按批入库，不为每条文本单独发请求。批量输入降低请求次数，但不绕过供应商的 RPM/RPD/TPM 限制（免费层限额与资源策略见 `development-plan.md` §4.10）。
+
 **维度可发现性**：
 
 - Model 实体维护 `embedding_dimension` 字段（见 5.1）。
 - `/v1/models` 返回的模型项中附带 `embedding_dimension`（对支持 Embedding 的模型），供调用方感知维度。
 - 管理 API 的模型详情中暴露 `embedding_dimension`。
 - 文档提示：调用方切换逻辑模型时，若目标模型的 `embedding_dimension` 与当前向量库不一致，需由调用方自行决定重建索引或维持原映射，Gateway 不做自动兼容。
+
+**免费层供应商的隐私边界**：部分供应商的免费层会将输入内容用于改进其产品（如 Google Gemini 免费层）。使用此类免费层处理 PLV 自有文档或业务数据前，必须确认其数据处理条款；私有语料的 Embedding 入库应使用明确不训练用户的付费接口或本地离线方案。此项在接入任一供应商前按 `development-plan.md` §4.10 核实并记录。
 
 ### 3.5 SSE 流式响应
 
@@ -329,6 +341,8 @@ Embedding 需要特别校验：
 - 发生错误时，使用统一错误事件或 HTTP 错误响应；响应开始后不能再修改 HTTP 状态码。
 - 每次流式调用只生成一条最终 Usage Record。
 - Token 数据以供应商最终 usage 信息为优先；无法获取时按未知或估算处理。
+- 上游 SSE 中的注释行（如 `: OPENROUTER PROCESSING`）与空行必须被忽略或转为等价保活，不得视为 JSON 解析失败；必要时 Gateway 向调用方发送 SSE 注释行心跳。
+- 上游在响应开始后返回的流内错误（如 OpenRouter SSE 中的 `error` 字段或 `finish_reason: "error"`）必须转换为统一 SSE 错误事件（包含统一错误码与 `request_id`）并收敛为一条失败/中断状态的 Usage Record，不得静默丢弃。
 
 **Controller 与 Adapter 的桥接**：
 
@@ -336,7 +350,8 @@ Embedding 需要特别校验：
 - Controller 返回 `SseEmitter`，在内部订阅 Flux，将 `ChatStreamEvent` 映射为统一 SSE 事件写入 `SseEmitter`。
 - `SseEmitter` 的 `timeout` 显式设置为长于流式回答预期时长（建议 5 分钟），避免容器默认约 30 秒的掐断。
 - `SseEmitter` 的 `onCompletion`、`onTimeout`、`onError` 回调中释放 Flux 订阅（`Disposable.dispose()`），确保客户端断开后上游请求被取消。
-- WebClient 的 `responseTimeout` 覆盖长连接场景，与连接超时分别配置。
+- **禁止在 Reactor Netty 事件循环线程上直接调用可能阻塞的 `SseEmitter.send()`**：需通过 `publishOn(Schedulers.boundedElastic())` 或专用发送线程/有界队列写出；`send()` 抛出异常或发生超时时及时释放上游订阅，避免慢消费客户端阻塞上游读取。
+- WebClient 的 `responseTimeout` 需大于预期最大流式时长（或与流式读取超时分别配置），与连接超时分别配置；流式请求不使用整包响应缓存。
 
 ### 3.6 模型列表接口
 
@@ -404,11 +419,12 @@ Provider Adapter 用于屏蔽不同模型供应商在以下方面的差异：
 | Chat | 普通对话请求 |
 | Chat Stream | 流式对话请求 |
 | Embedding | 向量生成 |
-| Model Discovery | 获取供应商模型目录，可选 |
+| Model Discovery | 获取供应商模型目录，可选（通过 `ProviderModelCatalog` 扩展端口实现） |
+| Quota Query | 获取供应商官方额度/限流信息，可选（通过 `ProviderQuotaSource` 扩展端口实现） |
 | Usage Parsing | 解析供应商返回的 Token 数据 |
 | Error Mapping | 将供应商异常转换为统一异常 |
 
-适配器必须声明实际支持的能力，不能仅因为实现了接口就默认所有能力都可用。
+适配器必须声明实际支持的能力，不能仅因为实现了接口就默认所有能力都可用。`ProviderCapabilities` 至少包含 `CHAT`、`CHAT_STREAM`、`EMBEDDING`，可选包含 `MODEL_DISCOVERY`、`QUOTA_QUERY`。
 
 ### 4.4 适配器统一接口
 
@@ -453,6 +469,11 @@ public interface ProviderAdapter {
 - 凭证解密和传递由受控的基础设施组件完成，不允许记录到日志。
 - **Controller 桥接**：Controller 返回 `SseEmitter`，订阅 `Flux<ChatStreamEvent>`，在 `onCompletion` / `onTimeout` / `onError` 中释放订阅；详见 3.5。
 - **同步边界**：Adapter 内部使用 WebClient；`chat` 与 `embeddings` 为阻塞式调用（Controller 线程等待），`chatStream` 为响应式 `Flux`。Servlet 服务器栈保持不变，不切换至 WebFlux。
+- **错误映射覆盖范围**：`mapError` 至少覆盖 HTTP 400/401/402/403/404/408/429/5xx（含 529 过载）以及响应体内的内嵌错误（如 HTTP 200 响应中 `choices[].error`）；其中 402（余额/额度不足）与 403（预算/权限限制）映射为统一错误 `PROVIDER_QUOTA_EXHAUSTED`。流式响应开始后的流内错误事件由 `chatStream` 转换为统一错误事件并通过 `SseEmitter` 错误路径结束，同时记录最终状态。
+- **可选扩展端口**：模型目录发现与额度查询不侵入核心调用接口，由 Adapter 按能力实现独立端口：
+    - `ProviderModelCatalog`：`fetchModels(ProviderRequestContext)`，返回标准化模型描述（标识、能力、上下文长度、Embedding 维度等）；用于 OpenRouter `GET /api/v1/models`、Groq `GET /openai/v1/models`。
+    - `ProviderQuotaSource`：`fetchQuota(ProviderRequestContext)`（主动查询，如 OpenRouter `GET /api/v1/key`）与 `parseRateLimitHeaders(headers)`（被动解析，如 Groq 响应头 `x-ratelimit-*`）。
+    - 未实现扩展端口的适配器在 `ProviderCapabilities` 中不声明对应能力；同步与额度任务跳过该供应商并保持既有数据不变。
 
 ### 4.5 供应商接入流程
 
@@ -755,6 +776,7 @@ Credential 主要属性：
 | usage_records | 模型调用记录 |
 | quota_snapshots | 额度数据快照 |
 | sync_jobs | 模型发现及同步记录 |
+| audit_logs | 管理端敏感操作审计记录 |
 
 ### 8.2 实体关系
 
@@ -803,6 +825,10 @@ Credential 主要属性：
 10. Usage 记录应保留调用发生时的必要模型和供应商快照信息，避免后续配置变化影响历史分析。
 11. `embedding_dimension` 在 `models` 表可选存在；同步或人工维护时写入。
 12. `credentials.secret_key_version` 在 P0 迁移中预留。
+13. `model_routes` 通过部分唯一索引保证同一 `logical_model` 仅允许一条 `enabled = TRUE` 的路由（如 `CREATE UNIQUE INDEX ... ON model_routes(logical_model) WHERE enabled = TRUE`）。
+14. 具体字段、枚举取值、索引与约束在 P0 的「数据模型定稿」任务中确认并回写本章；Flyway 按版本拆分交付：V1 核心资源（`providers`、`provider_accounts`、`credentials`、`api_clients`、`audit_logs`）、V2 模型与路由（`models`、`model_capabilities`、`model_routes`）、V3 用量与可观测性（`usage_records`、`quota_snapshots`、`model_free_plans`、`sync_jobs`）。
+15. `audit_logs` 仅记录管理操作主体、时间、动作、目标标识与结果摘要，不保存 API Key 明文、完整 Authorization 头或完整请求体。
+16. `usage_records`/`quota_snapshots` 的常用查询列（时间、模型、状态、`api_client_id`）需在 V3 迁移中建立索引；历史调用记录不随模型/凭证/调用方停用而删除。
 
 ### 8.4 Usage Record 主要字段
 
@@ -825,12 +851,17 @@ Credential 主要属性：
 | completion_tokens | 输出 Token |
 | total_tokens | 总 Token |
 | token_source | OFFICIAL / ESTIMATED / UNKNOWN |
+| retry_count | 上游调用重试次数（未重试为 0，见 11.3） |
 | dropped_params | 被忽略的非关键参数列表，可为空 |
 | duration_ms | 调用耗时 |
 | error_code | 错误代码 |
 | created_at | 调用时间 |
 
 完整 Prompt 和模型响应默认不持久化。
+
+**`token_source` 口径**：`OFFICIAL` 表示 Token 数来自供应商响应；`ESTIMATED` 表示供应商未返回时由 Gateway 估算（MVP 采用可配置的近似规则，如按输入/输出字符数或本地 tokenizer 估算，并在实现说明中记录规则版本），仅用于内部观察，不得展示为官方用量；无法估算或供应商明确不提供时保持 `UNKNOWN`，不得将未知记为 0。
+
+**Usage 写入方式**：在向调用方返回响应（流式为流收敛）后由有界线程池/有界队列异步写入；队列满或写入失败时记录错误日志并递增 `usage_write_failed` 指标，不改变已返回给调用方的响应，不伪造成功记录；应用优雅停机时需尽力 flush 队列。
 
 流式调用需要记录最终状态，不能仅因为连接中断就丢弃已有调用记录。
 
@@ -848,6 +879,10 @@ Credential 主要属性：
 | GET / PUT / DELETE | `/api/admin/accounts/{id}` | 账户维护 |
 | GET / POST | `/api/admin/credentials` | 凭证查询与创建 |
 | PUT / DELETE | `/api/admin/credentials/{id}` | 凭证维护 |
+| POST | `/api/admin/credentials/{id}/verify` | 凭证连接验证并更新 `last_verified_at` |
+| GET / POST | `/api/admin/api-clients` | 调用方（API Client）查询与创建，明文 Key 仅在创建时返回一次 |
+| PUT / DELETE | `/api/admin/api-clients/{id}` | 调用方维护、启用/停用/吊销访问凭证 |
+| GET | `/api/admin/audit-logs` | 管理端审计记录查询（只读） |
 | GET | `/api/admin/models` | 模型目录查询 |
 | PUT | `/api/admin/models/{id}` | 模型维护 |
 | GET / POST | `/api/admin/free-plans` | 免费政策查询与创建 |
@@ -863,6 +898,8 @@ Credential 主要属性：
 
 接口路径是初步契约，具体请求字段、分页、筛选和响应格式在实现前统一定义。
 
+**管理端认证（已确认）**：管理 API 使用 `X-Admin-Token` 请求头，值来自环境变量 `GATEWAY_ADMIN_SECRET`，服务端使用常量时间比较；模型调用 API 使用 `Authorization: Bearer plvgw_...`（`api_clients` 凭证，按哈希验证），两套认证相互隔离。凭证新增/修改/禁用、API Client 创建/吊销等敏感管理操作执行简单的内存频控并写入 `audit_logs`。
+
 ### 9.2 管理界面功能
 
 MVP 管理界面保持轻量，不建设复杂运营后台。
@@ -874,7 +911,9 @@ MVP 管理界面保持轻量，不建设复杂运营后台。
 | Dashboard | 供应商数量、模型数量、调用量和近期使用情况 |
 | Providers | 供应商管理 |
 | Accounts | 账户管理 |
-| Credentials | API Key 管理 |
+| Credentials | API Key 管理（含连接验证） |
+| API Clients | 调用方及 Gateway 访问凭证管理（Key 仅创建时展示一次） |
+| Audit Logs | 管理操作审计记录查询（只读） |
 | Models | 模型目录及能力管理 |
 | Free Plans | 免费政策和限制信息 |
 | Routes | 逻辑模型及路由配置 |
@@ -908,31 +947,32 @@ API Client 主要属性：
 **API Key 格式与哈希算法**：
 
 - Key 格式：`plvgw_` 前缀 + 32 字节密码学安全随机值的 Base64URL 编码。
-- 存储：SHA-256 哈希（因 Key 本身为高熵随机串，不需要 bcrypt/argon2 这类慢哈希；推荐 SHA-256 或 SHA-256 + 随机盐，具体在实现前确定）。
+- 存储：SHA-256 哈希（Key 本身为高熵随机串，不需要 bcrypt/argon2 等慢哈希，也不加盐；验证时对请求 Key 做 SHA-256 后与库中哈希做**常数时间比较**）。可另存 Key 前缀/末四位用于管理界面识别，不得存储完整明文。
 - API Key 只在创建时完整展示一次，数据库仅保存安全验证所需的哈希值。
+- 调用方（API Client）的创建、启用/停用/吊销由管理 API `/api/admin/api-clients` 负责，敏感操作写入审计日志。
 
 ### 10.2 供应商凭证安全
 
 供应商 API Key 使用加密方式存储。
 
-建议采用 AES-256-GCM，并通过独立的高强度主密钥进行加解密。
+采用 AES-256-GCM，并通过独立的高强度主密钥进行加解密。
 
 安全要求：
 
-1. 主密钥通过环境变量 `GATEWAY_ENCRYPTION_KEY` 注入，不写入 Git 仓库。
-2. 密钥生成使用密码学安全方式（如 `openssl rand -base64 32`）。
+1. 主密钥以**密钥环**形式通过环境变量 `GATEWAY_ENCRYPTION_KEYS` 注入，格式为 `版本:Base64编码的32字节密钥`，多个版本用逗号分隔（如 `v1:...,v2:...`）；环境变量 `GATEWAY_ENCRYPTION_ACTIVE_KEY_VERSION` 指定新写入密文使用的密钥版本。密钥不写入 Git 仓库。
+2. 每个版本的密钥均为 32 字节，使用密码学安全方式生成（如 `openssl rand -base64 32`）。
 3. 不在日志中记录明文 Key。
 4. 不通过普通管理 API 返回明文 Key。
-5. 加密数据保留 nonce 和 `key_version`；`credentials.secret_key_version` 字段在 P0 迁移中预留。
-6. 主密钥轮换按 P1-6 的 Runbook 执行（多版本密钥共存 + 惰性重加密），MVP 不要求自动化轮换。
+5. 加密数据保留 nonce 和 `secret_key_version`；`credentials.secret_key_version` 字段在 P0 迁移中预留。
+6. 主密钥轮换按 P1-6 的 Runbook 执行：在密钥环中追加新版本并切换 `ACTIVE_KEY_VERSION` → 重启实例加载新配置（**MVP 允许短暂重启，不要求零重启轮换**）→ 对旧版本密文惰性重加密或一次性回填 → 确认无旧版本密文后从密钥环移除旧版本并重启。MVP 不要求自动化轮换。
 7. `ProviderConfig` 或等效配置对象的 `toString()` 必须对密钥相关字段脱敏，防止异常堆栈和调试日志泄露。
 
 ### 10.3 管理端安全
 
-- 管理端与模型调用端使用不同的认证机制。
-- 管理接口不对外暴露无认证访问。
-- 凭证新增、修改、禁用等操作需要权限校验。
-- 管理操作记录必要的审计信息。
+- 管理端与模型调用端使用不同的认证机制：管理端使用 `X-Admin-Token` 请求头（值来自环境变量 `GATEWAY_ADMIN_SECRET`，服务端常量时间比较）；模型调用端使用 `Authorization: Bearer plvgw_...`（按 `api_clients` 哈希验证）。
+- 管理接口不对外暴露无认证访问；管理前端登录后仅在内存保存管理员令牌，不写入 localStorage/sessionStorage 或其他持久/会话存储；页面刷新后重新输入令牌。
+- 凭证新增、修改、禁用及 API Client 创建/吊销等敏感操作需要权限校验，并执行简单的内存频控（防滥用）。
+- 管理操作写入 `audit_logs` 审计记录（时间、操作主体、动作、目标 ID、结果摘要）；审计日志不得包含 API Key 明文、完整 Authorization 头或完整请求体。
 - 生产环境通过 HTTPS 访问。
 - 限制敏感信息在前端、日志和错误响应中的暴露。
 
@@ -965,6 +1005,7 @@ Usage 主要保存：
 | ROUTE_UNAVAILABLE | 路由不可用 |
 | CREDENTIAL_INVALID | 凭证无效或已禁用 |
 | PROVIDER_RATE_LIMITED | 供应商限流 |
+| PROVIDER_QUOTA_EXHAUSTED | 供应商余额、免费额度或预算不足（如 HTTP 402/403） |
 | PROVIDER_AUTH_FAILED | 供应商认证失败 |
 | PROVIDER_UNAVAILABLE | 供应商不可用 |
 | PROVIDER_TIMEOUT | 供应商请求超时 |
@@ -1006,19 +1047,22 @@ Usage 主要保存：
 - 仅对**连接建立失败或未收到响应头**的请求重试；已发送请求体后发生的超时不重试。
 - Chat 非流式请求在 `temperature > 0` 时非幂等，重试会双倍消耗 Token；重试仅适用于明确可安全重放的场景。
 - 流式请求不重试。
-- 重试次数上限 1 次，且必须在 Usage Record 中记录重试次数与最终状态。
+- 重试次数上限 1 次，且必须在 Usage Record 中记录 `retry_count` 与最终状态。
 - 不默认跨账户或跨供应商自动切换。
 
 ### 11.4 失败模式与降级
 
 | 场景 | 预期行为 |
 |---|---|
-| PostgreSQL 不可用 | 拒绝新的管理写操作；模型调用在路由与凭证已缓存的情况下可继续，但 Usage 写入失败并告警，不伪造成功记录 |
+| PostgreSQL 不可用 | 拒绝新的管理写操作；因 MVP 不引入跨请求路由/凭证缓存，无法解析路由与凭证时新的模型调用返回 `INTERNAL_ERROR`（不伪造成功）；Usage 写入失败并告警，不伪造成功记录 |
 | 主密钥解密失败 | 返回 `CREDENTIAL_INVALID` 或 `INTERNAL_ERROR`；不暴露密钥信息；记录告警 |
 | 路由指向已删模型 | 配置保存时校验；运行时返回 `MODEL_NOT_FOUND` 或 `MODEL_DISABLED` |
 | 凭证全部禁用 | 路由解析阶段返回 `CREDENTIAL_INVALID`；不自动切换账户 |
 | 供应商认证失败（401） | 标记凭证 `INVALID`（带 `invalid_reason`），返回 `PROVIDER_AUTH_FAILED` |
 | 供应商限流（429） | 保留限流语义，返回 `PROVIDER_RATE_LIMITED`；不自动重试 |
+| 供应商余额/额度/预算不足（402/403） | 返回 `PROVIDER_QUOTA_EXHAUSTED`；不自动重试、不自动切换账户；记录 `upstream_http_status` 与错误码 |
+| 上游在响应开始后返回流内错误 | 转换为统一 SSE 错误事件（含错误码与 `request_id`），释放上游订阅，收敛一条失败/中断状态的最终 Usage Record |
+| 客户端慢消费 | 通过有界队列与独立发送线程向 `SseEmitter` 写出；积压超限时取消上游并记录错误，不得阻塞 Reactor Netty 事件循环 |
 | 同步任务失败 | 保留上次成功数据，记录失败状态；不影响调用链路 |
 | 流式客户端断开 | 释放上游订阅，收敛写入一条最终 Usage Record |
 | 流式容器超时 | 释放上游订阅，返回错误事件（如响应已开始），记录超时状态 |
@@ -1087,11 +1131,13 @@ MVP 使用 Docker 部署。
 | `DATABASE_URL` | 数据库连接 |
 | `DATABASE_USERNAME` | 数据库用户名 |
 | `DATABASE_PASSWORD` | 数据库密码 |
-| `GATEWAY_ENCRYPTION_KEY` | 凭证加密主密钥（AES-256-GCM，Base64 编码 32 字节） |
-| `GATEWAY_ADMIN_SECRET` | 管理端初始化认证配置 |
+| `GATEWAY_ENCRYPTION_KEYS` | 凭证加密密钥环（AES-256-GCM），格式 `版本:Base64编码的32字节密钥`，多版本逗号分隔 |
+| `GATEWAY_ENCRYPTION_ACTIVE_KEY_VERSION` | 新写入凭证密文使用的密钥版本（如 `v1`） |
+| `GATEWAY_ADMIN_SECRET` | 管理端 `X-Admin-Token` 认证令牌（常量时间比较） |
 | `GATEWAY_BASE_URL` | Gateway 服务地址 |
+| `USAGE_RETENTION_DAYS` / `QUOTA_RETENTION_DAYS` / `SYNC_JOB_RETENTION_DAYS` | 数据保留天数，默认 90 / 180 / 30，可配置 |
 
-具体配置命名及密钥生成方式在工程实施阶段确定。
+具体配置命名以本表为准；密钥环格式与版本选择见 §10.2，单个版本密钥使用 `openssl rand -base64 32` 生成。
 
 禁止将生产环境密钥提交到代码仓库。Docker Compose 中通过 `env_file` 引用 `.env`，`.env` 在 `.gitignore` 中排除。
 
@@ -1118,6 +1164,9 @@ MVP 使用 Docker 部署。
 - 异常转换。
 - `max_tokens` / `max_completion_tokens` 适配规则。
 - `scope_type` 与 `scope_reference` 组合校验。
+- API Client Key 哈希与常数时间比较、管理端 `X-Admin-Token` 校验、审计日志脱敏。
+- 供应商错误映射（含 402/403 → `PROVIDER_QUOTA_EXHAUSTED`、响应体内嵌错误、流内错误）。
+- 密钥环多版本加解密与主动版本选择。
 
 ### 13.2 集成测试
 
@@ -1128,12 +1177,19 @@ MVP 使用 Docker 部署。
 - 路由配置与模型解析。
 - Chat API。
 - Embedding API。
+- Embedding API（含批量输入：多条文本一次提交、向量数量与输入对应、维度校验）。
 - SSE 流式响应（含客户端断开、容器超时、上游错误、超过 60 秒的长回答）。
 - Usage 记录。
 - Quota 快照。
 - 模型发现及同步失败处理。
 - 目录中消失模型的 `UNAVAILABLE` 处理。
-- 重试语义（连接建立失败重试、已发送请求体后超时不重试、流式不重试）。
+- 重试语义（连接建立失败重试、已发送请求体后超时不重试、流式不重试，`retry_count` 落库）。
+- API Client 管理、`/v1` Bearer 认证与管理端 `X-Admin-Token` 隔离、管理敏感操作频控。
+- 审计日志写入与敏感字段脱敏。
+- 供应商额度查询适配（OpenRouter `GET /api/v1/key` 字段映射、Groq `x-ratelimit-*` 响应头解析）与未知数据保持 `UNKNOWN`。
+- 数据保留清理任务（默认 90/180/30 天，可配置）与异地/本地备份脚本说明。
+- 可观测性指标（请求量、错误率、上游延迟、同步任务状态、Usage 写入失败计数）。
+- SSE 上游注释行/空行、流内错误事件、慢消费客户端场景。
 
 ### 13.3 真实供应商验证
 
@@ -1206,13 +1262,18 @@ MVP 使用 Docker 部署。
 | 官方信息同步 + 人工维护 | 已确认方向 |
 | 轻量管理界面 | 已确认方向 |
 | PostgreSQL | 已确认 |
-| AES-256-GCM 凭证加密 | 已确认（主密钥环境变量注入，`key_version` 预留，轮换 Runbook 定义） |
-| API Client Key 哈希存储 | 已确认（SHA-256，高熵随机 Key，不使用慢哈希） |
+| AES-256-GCM 凭证加密 | 已确认（密钥环 `GATEWAY_ENCRYPTION_KEYS` + `GATEWAY_ENCRYPTION_ACTIVE_KEY_VERSION` 注入，`secret_key_version` 预留，轮换 Runbook 定义，允许短暂重启） |
+| API Client Key 哈希存储 | 已确认（无盐 SHA-256 + 常数时间比较，高熵随机 Key，不使用慢哈希） |
 | 首个供应商 OpenRouter | 已确认 |
 | 第二供应商 Groq | 已确认 |
+| 免费额度与备选供应商策略 | 已确认（Embedding 走 Gemini 免费层并批量输入；OpenRouter 预留充值 ≥ 10 美元；备选池见 `development-plan.md` §4.10；免费层隐私边界已记录） |
 | 路由不跨账户自动切换 | 已确认 |
 | HTTP Client 最终实现 | 已确认（WebClient） |
-| 详细数据库字段与索引 | 开发前进一步确认 |
+| 管理端认证方式 | 已确认（`X-Admin-Token`，值来自 `GATEWAY_ADMIN_SECRET`，常量时间比较，与模型 API Bearer 认证隔离） |
+| 凭证主密钥注入与轮换 | 已确认（密钥环 `GATEWAY_ENCRYPTION_KEYS` + `GATEWAY_ENCRYPTION_ACTIVE_KEY_VERSION`；轮换允许短暂重启） |
+| Provider 扩展端口（目录发现/额度查询） | 已确认（`ProviderModelCatalog` / `ProviderQuotaSource`，与核心调用接口分离） |
+| Usage/Quota/Sync 清理与备份 | 已确认（定时清理默认 90/180/30 天可配置；Docker 部署包含每日备份脚本与说明） |
+| 详细数据库字段与索引 | P0 的「数据模型定稿」任务确认并回写第 8 章 |
 
 本文档是系统详细设计的统一维护入口。后续实施中如发生重要架构调整，应优先更新本文件，避免产生多份内容重复的设计文档。
 
