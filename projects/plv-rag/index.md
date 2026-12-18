@@ -20,6 +20,7 @@ documents:
   - system-design
   - deployment-and-api-design
   - development-plan
+  - test-report-2026-12-18
 stages:
   - id: requirements
     status: completed
@@ -32,10 +33,15 @@ stages:
     completedAt: 2026-12-09
     summary: 完成总体架构、详细设计与部署/接口设计，确定模块化单体、统一 Knowledge Core 及 REST API/MCP 契约。
   - id: development
-    status: in_progress
+    status: completed
     startedAt: 2026-12-11
+    completedAt: 2026-12-18
+    summary: S0、M1 核心知识服务、M2 独立 Web 应用、M3 标准化接口与 M4 质量完善及独立运行验证全部完成，开发计划 50 项任务收尾。
+  - id: testing
+    status: in_progress
+    startedAt: 2026-12-18
     completedAt: null
-    summary: 完成 S0、M1 核心知识服务、M2 独立 Web 应用与 M3 标准化接口里程碑；继续推进 M4 质量完善与独立运行验证。
+    summary: 开展全项目符合性测试与问题整改；隔离库自动化回归与前端生产构建均通过，正按审查清单推进交付链路、契约一致性与质量指标的问题收尾。
   - id: iteration
     status: not_applicable
     startedAt: null
@@ -71,6 +77,14 @@ changelog:
     title: M3 标准化接口里程碑完成
     type: stage-completed
     note: M3 9 项任务全部完成，OpenAPI 契约、Bearer Token 认证、知识服务与任务管理 REST 接口、系统接口、MCP 服务与工具契约、请求限流均已落地。下一步进入 M4 质量完善与独立运行验证。
+  - date: 2026-12-18
+    title: M4 质量完善与独立运行验证里程碑完成
+    type: stage-completed
+    note: M4 4 项任务全部完成，开发计划 50 项任务全部收尾。完成评估集与基线验收、四轮质量优化（引用准确率、拒答率、Recall 与检索耗时显著改善）、调用观测与成本统计端点及用量统计页面，并通过 37 场景 E2E 与全新空库自举验证独立运行；系统不依赖任何外部工作流或 Agent Runtime。
+  - date: 2026-12-18
+    title: 开发实现阶段完成，进入测试验证
+    type: stage-completed
+    note: 生命周期由开发实现推进至测试验证阶段。开发计划 50 项任务 100% 收尾；当前开展全项目符合性测试，隔离库 356/356 用例与前端生产构建均通过，正按审查发现的问题清单推进交付链路、契约一致性与质量指标整改。
 ---
 # PLV 智能知识库问答系统
 
@@ -82,7 +96,7 @@ changelog:
 
 本项目建设一套 RAG 知识服务：集中管理研发文档，完成解析、切分与向量化，提供混合检索与智能问答，回答保留来源引用。系统可独立运行，也可作为知识服务组件接入 PLV DevFlow。
 
-**当前进度**：S0 基础设施、**M1 核心知识服务**、**M2 独立 Web 应用**与 **M3 标准化接口**四个里程碑已全部完成；M3 交付 OpenAPI 契约、Bearer Token 认证、知识服务与任务管理 REST 接口、MCP 服务与工具契约及请求限流。当前代码开发进度约 93%，正在推进 M4 质量完善与独立运行验证。
+**当前进度**：开发实现阶段已完成——S0 基础设施、**M1 核心知识服务**、**M2 独立 Web 应用**、**M3 标准化接口**与 **M4 质量完善及独立运行验证**五个里程碑全部达成，开发计划 50 项任务 100% 收尾；系统通过 37 场景 E2E 与全新空库自举验证，确认可独立运行、不依赖任何外部工作流或 Agent Runtime。现已进入**测试验证阶段**：全项目符合性测试中隔离库 356/356 用例与前端生产构建均通过，正按审查发现的问题清单推进交付链路、契约一致性与质量指标的整改收尾。
 
 ## 核心功能
 
