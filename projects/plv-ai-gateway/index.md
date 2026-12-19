@@ -3,13 +3,13 @@ summary: 面向 PLV 自有研发项目的统一云端 AI 模型接入与管理�
 type: software
 featured: false
 techStack:
-  - Java 21
-  - Spring Boot 4.2.0
+  - Java
+  - Spring Boot
   - Maven
   - WebClient
   - PostgreSQL
   - Flyway
-  - Vue 3
+  - Vue
   - OpenAPI
   - Docker
 owner: 吖飘

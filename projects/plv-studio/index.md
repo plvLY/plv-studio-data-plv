@@ -2,9 +2,9 @@
 type: web
 featured: true
 techStack:
-  - Astro 7
+  - Astro
   - TypeScript
-  - Tailwind CSS 4
+  - Tailwind CSS
   - Cloudflare Pages
 summary: PLV Studio 官网的研发过程，作为第一个展示项目。
 owner: 吖飘

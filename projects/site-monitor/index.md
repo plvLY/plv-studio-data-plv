@@ -2,7 +2,7 @@
 type: web
 featured: false
 techStack:
-  - Vue 3
+  - Vue
   - TypeScript
   - Pinia
   - ECharts
