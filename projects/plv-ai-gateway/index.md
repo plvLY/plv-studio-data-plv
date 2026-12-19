@@ -37,7 +37,7 @@ stages:
     status: in_progress
     startedAt: 2026-12-17
     completedAt: null
-    summary: 工程初始化已启动，单 Maven 模块工程骨架与基础包结构已建立并验证；继续推进数据模型、迁移基线与测试基座。
+    summary: P0 工程基础与数据层 6 项任务全部完成，覆盖运行基线、数据模型与 Flyway 迁移、Testcontainers 基座、统一异常与构建门禁；继续推进 P1 资源管理。
   - id: iteration
     status: not_applicable
     startedAt: null
@@ -61,6 +61,10 @@ changelog:
     title: 开发计划定稿
     type: stage-completed
     note: 开发计划按六个优先级阶段重构并接入 PLV Studio 进度；统一 API 契约在调用闭环启动前冻结，任务表补充状态、规模与优先级，新增真实调用预算门禁与备选供应商池策略。
+  - date: 2026-12-19
+    title: P0 工程基础与数据层里程碑完成
+    type: stage-completed
+    note: P0 6 项任务全部完成并通过验证：Spring Boot 4.2.0 + Java 21 运行基线、V1–V3 数据模型与 Flyway 迁移、Testcontainers PostgreSQL 18 测试基座、统一异常与 request_id 透传、离线构建门禁与测试分层；mvn clean verify 与离线模式均通过，12 张核心表与迁移幂等性在真实 PostgreSQL 验证。下一步进入 P1 Provider 与账户资源管理。
 ---
 # PLV AI Gateway
 
@@ -74,7 +78,7 @@ changelog:
 - **受众**：第一阶段面向 PLV 自有研发项目，主要包括 PLV RAG、PLV DevFlow，以及兼任管理员的独立开发者。
 - **范围**：包含供应商管理、账户与凭证管理、模型目录、免费模型发现、统一模型调用、用量统计与轻量管理界面；不含本地模型部署、多租户、复杂 RBAC、智能调度与商业化平台能力。
 
-**当前进度**：需求、总体架构与详细设计已完成；开发已启动，单 Maven 模块工程骨架与基础包结构完成初始化并通过应用上下文验证，当前代码开发进度约 2%。数据库、业务 API、前端与真实供应商调用尚未实现，统一 API 契约将在调用闭环启动前冻结。首个真实供应商锁定 OpenRouter，第二供应商为 Groq；MVP 路由采用显式静态映射，真实调用受预算门禁约束。
+**当前进度**：需求、总体架构与详细设计已完成；**P0 工程基础与数据层** 6 项任务全部完成，当前代码开发进度约 10%。已交付 Spring Boot 4.2.0 + Java 21 运行基线、V1–V3 数据模型与 Flyway 迁移、Testcontainers PostgreSQL 18 测试基座、统一异常与 `request_id` 透传，以及离线构建门禁与测试分层；`mvn clean verify` 与离线模式均通过，12 张核心表与迁移幂等性在真实 PostgreSQL 验证。业务 API、前端与真实供应商调用尚未实现，统一 API 契约将在调用闭环启动前冻结。首个真实供应商锁定 OpenRouter，第二供应商为 Groq；MVP 路由采用显式静态映射，真实调用受预算门禁约束。
 
 ## 核心功能
 

@@ -12,6 +12,8 @@ changes:
     note: 免费额度与资源策略：补充 Embedding 批量输入与向量维度校验；明确免费层供应商的隐私边界；同步备选供应商池与真实调用预算门禁（见 development-plan.md §4.10）。
   - date: 2026-12-17
     note: 执行评审修订：管理端令牌口径统一为仅内存保存，不写入 localStorage/sessionStorage 或其他持久/会话存储。
+  - date: 2026-12-18
+    note: 完成 P0-3 数据模型定稿：第 8 章补充 V1–V3 迁移的字段、枚举、索引与约束清单，明确历史迁移不可修改。
 ---
 # PLV AI Gateway 系统详细设计
 
@@ -761,6 +763,19 @@ Credential 主要属性：
 
 ## 8. 数据模型设计
 
+本章数据模型为 P0-3 定稿版本。Flyway 按历史迁移交付：V1 核心资源、V2 模型与路由、V3 用量与可观测性。后续阶段只允许为新增能力创建新版本迁移，不得修改或重写 V1–V3。
+
+### 8.0 通用约定
+
+| 约定 | 规则 |
+|---|---|
+| 主键 | 所有业务资源使用 `UUID` 主键，默认值 `gen_random_uuid()`。记录型表 `audit_logs` 也使用 `UUID` 主键 |
+| 时间 | 统一使用 `TIMESTAMPTZ`；资源表包含 `created_at` 和 `updated_at`，一次性记录表只包含创建或发生时间 |
+| 枚举 | 使用 `TEXT` 加具名 `CHECK` 约束。MVP 约束当前允许值，后续如需扩展能力或状态，按新增迁移调整对应约束 |
+| JSON | 半结构化配置、原始额度响应或受限扩展参数使用 `JSONB`；不保存完整 Prompt、完整模型响应、完整 Authorization 头或凭证明文 |
+| 删除 | 资源表使用软停用或业务校验控制删除；历史记录表引用资源时使用 `ON DELETE RESTRICT`，避免历史调用因资源停用而丢失 |
+| 空值 | 未知数值保持 `NULL`，用来源字段区分“未获取”和“官方确认为 0” |
+
 ### 8.1 核心实体
 
 | 实体 | 主要职责 |
@@ -778,7 +793,250 @@ Credential 主要属性：
 | sync_jobs | 模型发现及同步记录 |
 | audit_logs | 管理端敏感操作审计记录 |
 
-### 8.2 实体关系
+### 8.2 V1 核心资源
+
+#### providers
+
+| 字段 | 类型 | 约束 |
+|---|---|---|
+| id | UUID | PRIMARY KEY |
+| code | TEXT | NOT NULL；同一 Provider 内唯一，用于配置和日志引用 |
+| name | TEXT | NOT NULL |
+| adapter_code | TEXT | NOT NULL；映射 Provider Adapter 实现 |
+| base_url | TEXT | NOT NULL |
+| supported_capabilities | TEXT[] | NOT NULL，默认空数组；元素仅允许 `CHAT`、`EMBEDDING` |
+| status | TEXT | NOT NULL，默认 `ENABLED`；允许 `ENABLED`、`DISABLED` |
+| config | JSONB | NOT NULL，默认 `{}`；仅存非敏感适配配置 |
+| created_at / updated_at | TIMESTAMPTZ | NOT NULL |
+
+约束：`code`、`adapter_code`、`base_url` 不得为空字符串；`providers_code_key` 保证供应商代码唯一。
+
+#### provider_accounts
+
+| 字段 | 类型 | 约束 |
+|---|---|---|
+| id | UUID | PRIMARY KEY |
+| provider_id | UUID | NOT NULL，`providers(id)` |
+| external_account_id | TEXT | 可空；供应商侧组织或项目标识 |
+| name | TEXT | NOT NULL |
+| status | TEXT | NOT NULL，默认 `ENABLED`；允许 `ENABLED`、`DISABLED` |
+| metadata | JSONB | NOT NULL，默认 `{}` |
+| created_at / updated_at | TIMESTAMPTZ | NOT NULL |
+
+约束和索引：`UNIQUE(provider_id, external_account_id)`；`UNIQUE(provider_id, id)` 供复合外键引用；`provider_accounts_provider_status_idx` 支持按供应商和状态筛选。
+
+#### credentials
+
+| 字段 | 类型 | 约束 |
+|---|---|---|
+| id | UUID | PRIMARY KEY |
+| provider_id | UUID | NOT NULL，`providers(id)` |
+| account_id | UUID | NOT NULL |
+| name | TEXT | NOT NULL |
+| secret_ciphertext | TEXT | NOT NULL；AES-256-GCM 密文 Base64 表示 |
+| secret_nonce | TEXT | NOT NULL；GCM nonce Base64 表示 |
+| secret_key_version | TEXT | NOT NULL；密钥环版本，如 `v1` |
+| status | TEXT | NOT NULL，默认 `ENABLED`；允许 `ENABLED`、`DISABLED`、`INVALID` |
+| last_used_at | TIMESTAMPTZ | 可空；最近一次成功调用 |
+| last_verified_at | TIMESTAMPTZ | 可空；最近一次连接验证 |
+| invalid_reason | TEXT | 可空；标记为 `INVALID` 时的脱敏摘要 |
+| created_at / updated_at | TIMESTAMPTZ | NOT NULL |
+
+约束和索引：`(provider_id, account_id)` 引用 `provider_accounts(provider_id, id)`；`UNIQUE(provider_id, account_id, id)` 供路由复合外键引用；密文字段、nonce 和密钥版本不得为空字符串；`credentials_status_idx` 支持可用凭证查询。禁止保存 API Key 明文。
+
+#### api_clients
+
+| 字段 | 类型 | 约束 |
+|---|---|---|
+| id | UUID | PRIMARY KEY |
+| name | TEXT | NOT NULL |
+| key_hash | TEXT | NOT NULL；SHA-256 十六进制哈希 |
+| key_prefix | TEXT | NOT NULL；管理界面识别用 |
+| key_suffix | TEXT | NOT NULL；管理界面识别用 |
+| scopes | JSONB | NOT NULL，默认 `[]`；允许的逻辑模型或能力范围 |
+| status | TEXT | NOT NULL，默认 `ENABLED`；允许 `ENABLED`、`DISABLED`、`REVOKED` |
+| last_used_at | TIMESTAMPTZ | 可空 |
+| created_at / updated_at | TIMESTAMPTZ | NOT NULL |
+
+约束和索引：`api_clients_key_hash_key` 全局唯一；`key_hash` 长度为 64 且只允许十六进制；`key_prefix`、`key_suffix` 不得为空字符串；`api_clients_status_idx` 支持启用状态查询。数据库只保存哈希，不保存完整明文 Key。
+
+#### audit_logs
+
+| 字段 | 类型 | 约束 |
+|---|---|---|
+| id | UUID | PRIMARY KEY |
+| actor_type | TEXT | NOT NULL；允许 `ADMIN`、`SYSTEM` |
+| actor_id | TEXT | 可空 |
+| action | TEXT | NOT NULL |
+| target_type | TEXT | NOT NULL |
+| target_id | TEXT | NOT NULL |
+| outcome | TEXT | NOT NULL；允许 `SUCCESS`、`FAILURE` |
+| result_summary | TEXT | NOT NULL；脱敏结果摘要 |
+| request_id | TEXT | 可空 |
+| created_at | TIMESTAMPTZ | NOT NULL |
+
+约束和索引：`action`、`target_type`、`target_id`、`result_summary` 不得为空字符串；`audit_logs_created_at_idx`、`audit_logs_action_idx` 和 `audit_logs_target_idx` 支持查询。审计记录不可更新，不保存完整请求体或凭证明文。
+
+### 8.3 V2 模型与路由
+
+#### models
+
+| 字段 | 类型 | 约束 |
+|---|---|---|
+| id | UUID | PRIMARY KEY |
+| provider_id | UUID | NOT NULL，`providers(id)` |
+| model_code | TEXT | NOT NULL；供应商原始模型标识 |
+| name | TEXT | NOT NULL |
+| description | TEXT | 可空 |
+| status | TEXT | NOT NULL，默认 `AVAILABLE`；允许 `AVAILABLE`、`UNAVAILABLE`、`DISABLED` |
+| context_length | INTEGER | 可空；大于 0 |
+| embedding_dimension | INTEGER | 可空；大于 0 |
+| source | TEXT | NOT NULL，默认 `MANUAL`；允许 `OFFICIAL_API`、`OFFICIAL_DOC`、`MANUAL` |
+| source_url | TEXT | 可空 |
+| last_verified_at | TIMESTAMPTZ | 可空 |
+| last_seen_at | TIMESTAMPTZ | 可空 |
+| metadata | JSONB | NOT NULL，默认 `{}` |
+| created_at / updated_at | TIMESTAMPTZ | NOT NULL |
+
+约束和索引：`models_provider_model_code_key` 保证同一供应商内模型代码唯一；`models_provider_id_status_idx` 支持目录查询；`UNIQUE(provider_id, id)` 供路由复合外键引用。模型消失时用 `UNAVAILABLE` 表示，不物理删除。
+
+#### model_capabilities
+
+| 字段 | 类型 | 约束 |
+|---|---|---|
+| id | UUID | PRIMARY KEY |
+| model_id | UUID | NOT NULL，`models(id)` |
+| capability | TEXT | NOT NULL；MVP 允许 `CHAT`、`EMBEDDING`，后续通过迁移扩展 |
+| config | JSONB | NOT NULL，默认 `{}`；能力级参数约束 |
+| created_at | TIMESTAMPTZ | NOT NULL |
+
+约束和索引：`model_capabilities_model_capability_key` 保证同一模型能力唯一；`model_capabilities_model_idx` 支持能力匹配查询。
+
+#### model_routes
+
+| 字段 | 类型 | 约束 |
+|---|---|---|
+| id | UUID | PRIMARY KEY |
+| logical_model | TEXT | NOT NULL；调用方使用的逻辑模型标识 |
+| provider_id | UUID | NOT NULL |
+| model_id | UUID | NOT NULL |
+| account_id | UUID | NOT NULL |
+| credential_id | UUID | NOT NULL |
+| enabled | BOOLEAN | NOT NULL，默认 `FALSE` |
+| created_at / updated_at | TIMESTAMPTZ | NOT NULL |
+
+约束和索引：
+
+1. `(provider_id, model_id)` 引用 `models(provider_id, id)`，确保模型属于同一供应商。
+2. `(provider_id, account_id)` 引用 `provider_accounts(provider_id, id)`，确保账户属于同一供应商。
+3. `(provider_id, account_id, credential_id)` 引用 `credentials(provider_id, account_id, id)`，确保凭证属于同一账户。
+4. `model_routes_one_enabled_per_logical_model_idx` 是 `CREATE UNIQUE INDEX ON model_routes(logical_model) WHERE enabled = TRUE`，保证同一逻辑模型最多一条启用路由。
+5. `model_routes_model_idx`、`model_routes_account_idx` 和 `model_routes_credential_idx` 支持资源变化前的引用检查。
+6. 逻辑模型不得为空字符串。
+
+### 8.4 V3 用量与可观测性
+
+#### usage_records
+
+| 字段 | 类型 | 约束 |
+|---|---|---|
+| id | UUID | PRIMARY KEY |
+| request_id | TEXT | NOT NULL |
+| api_client_id | UUID | NOT NULL，`api_clients(id)` |
+| provider_id | UUID | NOT NULL，`providers(id)` |
+| account_id | UUID | NOT NULL，`provider_accounts(id)` |
+| credential_id | UUID | NOT NULL，`credentials(id)` |
+| logical_model | TEXT | 可空；P2 阶段先记录实际模型，P3 起填值 |
+| actual_model | TEXT | 可空；供应商实际模型快照 |
+| capability | TEXT | NOT NULL；允许 `CHAT`、`EMBEDDING` |
+| stream | BOOLEAN | NOT NULL |
+| status | TEXT | NOT NULL；允许 `SUCCESS`、`FAILED`、`TIMEOUT`、`CLIENT_DISCONNECTED`、`INTERNAL_ERROR` |
+| upstream_http_status | INTEGER | 可空；连接失败或未返回响应时为空 |
+| upstream_request_id | TEXT | 可空 |
+| prompt_tokens | INTEGER | 可空；大于等于 0 |
+| completion_tokens | INTEGER | 可空；大于等于 0 |
+| total_tokens | INTEGER | 可空；大于等于 0 |
+| token_source | TEXT | NOT NULL；允许 `OFFICIAL`、`ESTIMATED`、`UNKNOWN` |
+| retry_count | INTEGER | NOT NULL，默认 0；大于等于 0 |
+| dropped_params | JSONB | 可空；被忽略的非关键参数列表 |
+| duration_ms | INTEGER | NOT NULL；大于等于 0 |
+| error_code | TEXT | 可空 |
+| created_at | TIMESTAMPTZ | NOT NULL |
+
+约束和索引：资源外键使用 `ON DELETE RESTRICT`；`usage_records_request_id_idx`、`usage_records_api_client_time_idx`、`usage_records_provider_time_idx`、`usage_records_model_time_idx`、`usage_records_status_time_idx` 和 `usage_records_capability_time_idx` 覆盖常用查询。记录完成后不更新完整 Prompt 或响应；不保存敏感请求体。
+
+#### quota_snapshots
+
+| 字段 | 类型 | 约束 |
+|---|---|---|
+| id | UUID | PRIMARY KEY |
+| provider_id | UUID | NOT NULL，`providers(id)` |
+| scope_type | TEXT | NOT NULL；允许 `GLOBAL`、`PROVIDER`、`ACCOUNT`、`CREDENTIAL`、`MODEL`、`MODEL_CAPABILITY` |
+| scope_reference | TEXT | 可空；`GLOBAL` 为空，其他作用域为对应资源 ID 或 `model_id:capability` |
+| account_id | UUID | 可空，`provider_accounts(id)` |
+| credential_id | UUID | 可空，`credentials(id)` |
+| model_id | UUID | 可空，`models(id)` |
+| capability | TEXT | 可空；仅 `MODEL_CAPABILITY` 作用域使用 |
+| source_type | TEXT | NOT NULL；允许 `OFFICIAL_API`、`OFFICIAL_DOC`、`MANUAL`、`UNKNOWN` |
+| source_url | TEXT | 可空 |
+| limit_value | NUMERIC | 可空；大于等于 0 |
+| used_value | NUMERIC | 可空；大于等于 0 |
+| remaining_value | NUMERIC | 可空；大于等于 0 |
+| quota_unit | TEXT | 可空 |
+| reset_at | TIMESTAMPTZ | 可空 |
+| captured_at | TIMESTAMPTZ | NOT NULL |
+| raw_data | JSONB | NOT NULL，默认 `{}`；保留官方响应的原始可观测字段 |
+| created_at | TIMESTAMPTZ | NOT NULL |
+
+约束和索引：作用域组合检查保证 `scope_reference` 与 `account_id`、`credential_id`、`model_id`、`capability` 一致；官方来源必须有 `source_url`；快照至少包含上限、已用或剩余之一；`quota_snapshots_provider_captured_idx`、`quota_snapshots_scope_idx` 和 `quota_snapshots_captured_at_idx` 支持追踪和查询。未知字段保持 `NULL`，不得伪造剩余额度。
+
+#### model_free_plans
+
+| 字段 | 类型 | 约束 |
+|---|---|---|
+| id | UUID | PRIMARY KEY |
+| provider_id | UUID | NOT NULL，`providers(id)` |
+| scope_type | TEXT | NOT NULL；允许 `GLOBAL`、`PROVIDER`、`ACCOUNT`、`CREDENTIAL`、`MODEL`、`MODEL_CAPABILITY` |
+| scope_reference | TEXT | 可空；语义同 quota snapshot |
+| account_id | UUID | 可空，`provider_accounts(id)` |
+| credential_id | UUID | 可空，`credentials(id)` |
+| model_id | UUID | 可空，`models(id)` |
+| capability | TEXT | 可空；仅 `MODEL_CAPABILITY` 作用域使用 |
+| free_status | TEXT | NOT NULL；允许 `FREE`、`LIMITED`、`PAID`、`UNKNOWN`、`UNAVAILABLE` |
+| quota_limit | NUMERIC | 可空；大于等于 0 |
+| quota_unit | TEXT | 可空 |
+| rate_limit | JSONB | NOT NULL，默认 `{}`；结构化 RPM/RPD/TPM 等限制 |
+| context_limit | INTEGER | 可空；大于 0 |
+| effective_from | TIMESTAMPTZ | 可空 |
+| effective_until | TIMESTAMPTZ | 可空 |
+| source_url | TEXT | NOT NULL |
+| source_type | TEXT | NOT NULL；允许 `OFFICIAL_API`、`OFFICIAL_DOC`、`MANUAL` |
+| verified_at | TIMESTAMPTZ | NOT NULL |
+| created_at / updated_at | TIMESTAMPTZ | NOT NULL |
+
+约束和索引：作用域组合检查与 quota snapshot 一致；`source_url` 和 `verified_at` 必填；生效结束时间晚于开始时间；`model_free_plans_provider_scope_idx`、`model_free_plans_model_idx` 和 `model_free_plans_effective_idx` 支持政策查询。
+
+#### sync_jobs
+
+| 字段 | 类型 | 约束 |
+|---|---|---|
+| id | UUID | PRIMARY KEY |
+| provider_id | UUID | NOT NULL，`providers(id)` |
+| trigger_type | TEXT | NOT NULL；允许 `MANUAL`、`SCHEDULED` |
+| status | TEXT | NOT NULL；允许 `PENDING`、`RUNNING`、`SUCCESS`、`FAILED` |
+| started_at | TIMESTAMPTZ | 可空 |
+| finished_at | TIMESTAMPTZ | 可空 |
+| error_code | TEXT | 可空 |
+| error_message | TEXT | 可空 |
+| model_count | INTEGER | 可空 |
+| created_count | INTEGER | 可空 |
+| updated_count | INTEGER | 可空 |
+| unavailable_count | INTEGER | 可空 |
+| created_at | TIMESTAMPTZ | NOT NULL |
+
+约束和索引：计数和字段若存在则不得小于 0；`finished_at` 只在 `SUCCESS` 或 `FAILED` 状态写入；`sync_jobs_provider_started_idx` 和 `sync_jobs_status_idx` 支持任务状态查询。同步失败保留上一次成功目录，不物理删除模型。
+
+### 8.5 实体关系
 
 <div style="width:100%;overflow-x:auto;padding:12px 0;">
   <div style="min-width:590px;max-width:780px;margin:0 auto;font-family:Arial,sans-serif;color:#263445;">
@@ -811,7 +1069,7 @@ Credential 主要属性：
   </div>
 </div>
 
-### 8.3 数据设计约束
+### 8.6 数据设计约束
 
 1. 主键使用统一的数据类型和生成策略。
 2. 业务表保留创建时间和更新时间。
@@ -830,7 +1088,7 @@ Credential 主要属性：
 15. `audit_logs` 仅记录管理操作主体、时间、动作、目标标识与结果摘要，不保存 API Key 明文、完整 Authorization 头或完整请求体。
 16. `usage_records`/`quota_snapshots` 的常用查询列（时间、模型、状态、`api_client_id`）需在 V3 迁移中建立索引；历史调用记录不随模型/凭证/调用方停用而删除。
 
-### 8.4 Usage Record 主要字段
+### 8.7 Usage Record 主要字段
 
 | 字段 | 说明 |
 |---|---|

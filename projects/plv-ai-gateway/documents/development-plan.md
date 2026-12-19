@@ -17,21 +17,28 @@ progressPhases:
     weight: 15
 changes:
   - date: 2026-12-14
-    note: 基于 project-overview、system-architecture、system-design 制定 MVP 开发计划。
-  - date: 2026-12-14
-    note: 关闭 Q1–Q4 待确认事项，锁定 Spring Boot 4.2.0、SSE 实现方案、密钥注入方案与首个供应商选型。
+    note: |-
+      基于 project-overview、system-architecture、system-design 制定 MVP 开发计划。
+      关闭 Q1–Q4 待确认事项，锁定 Spring Boot 4.2.0、SSE 实现方案、密钥注入方案与首个供应商选型。
   - date: 2026-12-16
-    note: 可行性评审修订：补充 API Client 生命周期、审计日志、凭证连接验证任务；密钥轮换改为密钥环并允许短暂重启；管理端认证定为 X-Admin-Token（Q5）；最小 Usage 写入前移至 P2；Groq 路由切换验收移至 P3；补充 SSE 注释行/流内错误/慢消费、错误映射扩展、额度查询与目录发现适配、异步 Usage、数据保留清理、可观测性指标、备份与阶段验收对齐。
+    note: |-
+      可行性评审修订：补充 API Client 生命周期、审计日志、凭证连接验证任务；密钥轮换改为密钥环并允许短暂重启；管理端认证定为 X-Admin-Token（Q5）；最小 Usage 写入前移至 P2；Groq 路由切换验收移至 P3；补充 SSE 注释行/流内错误/慢消费、错误映射扩展、额度查询与目录发现适配、异步 Usage、数据保留清理、可观测性指标、备份与阶段验收对齐。
   - date: 2026-12-17
-    note: 文档评审修订：补充统一 API 契约任务（P1-10）与构建门禁/测试分层（P0-6）；`usage_records` 字段随 V3 迁移一次定稿，消除 P4 追加迁移的歧义；补 Free Plans 管理页面、NFR 抽样对照、R10 内存频控与令牌存储局限、异步 Usage 写入溢出策略；同步任务补齐端点命名；明确本计划为优先级排序而非排期。
-  - date: 2026-12-17
-    note: 接入 PLV Studio 开发进度：frontmatter 增加 progressSource 与 progressPhases（P0–P5 阶段权重），任务表增加状态列；源任务内容保持不变。
-  - date: 2026-12-17
-    note: 免费额度与资源策略修订：新增 §4.10（真实调用预算门禁、Embedding 批量输入、OpenRouter 充值阈值、备选供应商池）与 Q6；R2 按官方实测数据改写；MVP 验收拆分为核心验收与集成里程碑；P2 增加返工缓冲、P0 增加版本验证时间盒。
-  - date: 2026-12-17
-    note: 执行评审修订：按任务规模校准阶段权重；固化 P2 建议执行顺序；补充 Testcontainers 离线镜像策略、性能抽样口径、备份恢复演练、API Client 最近使用时间；凭证连接验证与目录/额度查询纳入真实调用预算；统一管理端令牌仅内存存储口径。
-  - date: 2026-12-17
-    note: 编号与分级体系修订：按《工程文档编号与分级体系设计方法》将阶段统一迁移为 P0–P5、任务编号统一为 P{n}-{m}；为任务表补充规模与优先级独立列，状态改为统一状态值；风险表补充优先级；集成里程碑补充覆盖任务。
+    note: |-
+      文档评审修订：补充统一 API 契约任务（P1-10）与构建门禁/测试分层（P0-6）；`usage_records` 字段随 V3 迁移一次定稿，消除 P4 追加迁移的歧义；补 Free Plans 管理页面、NFR 抽样对照、R10 内存频控与令牌存储局限、异步 Usage 写入溢出策略；同步任务补齐端点命名；明确本计划为优先级排序而非排期。
+      接入 PLV Studio 开发进度：frontmatter 增加 progressSource 与 progressPhases（P0–P5 阶段权重），任务表增加状态列；源任务内容保持不变。
+      免费额度与资源策略修订：新增 §4.10（真实调用预算门禁、Embedding 批量输入、OpenRouter 充值阈值、备选供应商池）与 Q6；R2 按官方实测数据改写；MVP 验收拆分为核心验收与集成里程碑；P2 增加返工缓冲、P0 增加版本验证时间盒。
+      执行评审修订：按任务规模校准阶段权重；固化 P2 建议执行顺序；补充 Testcontainers 离线镜像策略、性能抽样口径、备份恢复演练、API Client 最近使用时间；凭证连接验证与目录/额度查询纳入真实调用预算；统一管理端令牌仅内存存储口径。
+      编号与分级体系修订：按《工程文档编号与分级体系设计方法》将阶段统一迁移为 P0–P5、任务编号统一为 P{n}-{m}；为任务表补充规模与优先级独立列，状态改为统一状态值；风险表补充优先级；集成里程碑补充覆盖任务。
+  - date: 2026-12-18
+    note: |-
+      完成 P0-2 运行基线验证：Boot 4.2.0、WebClient、Flyway 12.11.0、Testcontainers 2.0.5 与 PostgreSQL 18 最小组合通过；补充独立进程、重复迁移与 Maven 离线验证，结论见 `verification/P0-2-baseline.md`。
+      完成 P0-3 数据模型定稿与正式 V1–V3 迁移；字段、枚举、索引与约束回写 `system-design.md` 第 8 章，真实 PostgreSQL 18 验证结论见 `verification/P0-3-data-model.md`。
+      完成 P0-4 Testcontainers PostgreSQL 测试基座：共享 `PostgreSQLContainer` / `@ServiceConnection` 基座、`@DataJdbcTest` 验证、离线镜像导入与内网镜像切换说明，验证结论见 `verification/P0-4-testcontainers.md`。
+      完成 P0-5 统一异常结构与 `request_id` 透传：新增 `GatewayException` 体系、统一错误响应、请求 ID 过滤器与防堆栈泄露测试，验证结论见 `verification/P0-5-unified-exceptions.md`。
+  - date: 2026-12-19
+    note: |-
+      完成 P0-6 构建门禁与测试分层：新增 Java/Maven 环境校验、离线门禁脚本、WireMock 契约依赖与 stub 约定、测试分层与 CI/镜像策略文档，离线构建和门禁脚本均通过，结论见 `verification/P0-6-build-gate.md`。
 ---
 # PLV AI Gateway 开发计划
 
@@ -101,7 +108,7 @@ changes:
 | P5 | 管理界面、部署与集成里程碑 | P3、P4 | Admin Console、Docker Compose（后端 + Nginx 前端 + PostgreSQL）、备份脚本、PLV RAG / DevFlow 集成里程碑（§5.2） |
 
 > **阶段权重**：`progressPhases` 权重已按各阶段任务规模、实施复杂度与返工风险校准（P0 10%、P1 15%、P2 35%、P3 10%、P4 15%、P5 15%），仅用于 Studio 进度展示的比例分配，不改变 §3 的优先级排序。
-> **进度口径**：`状态` 列使用统一状态值 `Todo` / `In Progress` / `Done` / `Blocked` / `Cancelled` / `Split` / `Migrated`；其中 `Done` 计入完成数，`In Progress` 与 `Blocked` 不计入，`Cancelled`、`Split`、`Migrated` 不重复统计。阶段完成率 = 该阶段 `Done` 任务数 ÷ 该阶段任务总数；项目总进度 = 各阶段完成率按权重求和 ÷ 权重之和。当前全部任务为 `Todo`（项目处于设计完成、开发准备阶段，见 `index.md`）。
+> **进度口径**：`状态` 列使用统一状态值 `Todo` / `In Progress` / `Done` / `Blocked` / `Cancelled` / `Split` / `Migrated`；其中 `Done` 计入完成数，`In Progress` 与 `Blocked` 不计入，`Cancelled`、`Split`、`Migrated` 不重复统计。阶段完成率 = 该阶段 `Done` 任务数 ÷ 该阶段任务总数；项目总进度 = 各阶段完成率按权重求和 ÷ 权重之和。当前 P0 全部任务为 `Done`，其余任务为 `Todo`。
 
 **关键路径**：P0 → P1 → P2 → P3 → P5。P4 可在 P2 完成后与 P3 并行推进，但 P5 的管理界面部分依赖 P4 的数据接口就绪。
 
@@ -114,11 +121,11 @@ changes:
 | 编号 | 任务 | 规模 | 优先级 | 状态 | 产出 | 验收标准 |
 | --- | --- | --- | --- | --- | --- | --- |
 | P0-1 | 单 Maven 模块工程初始化 | M | Must | Done | 单个 Spring Boot 应用工程，按 `plv.gateway.*` 业务领域分包（`provider`、`account`、`credential`、`client`、`model`、`freeplan`、`discovery`、`routing`、`adapter`、`usage`、`quota`、`audit`、`api`、`admin`、`shared`）；模块间依赖单向，不创建空壳包 | `mvn clean verify` 通过；包结构与依赖方向符合 `system-architecture.md` §6.1；无空壳目录 |
-| P0-2 | Spring Boot 4.2.0 + Java 21 基线配置 | S | Must | Todo | `pom.xml`、`application.yml`、Profile 配置；引入 Spring Boot Actuator；**版本验证时间盒：1 个工作日**，期间只验证 Boot + WebClient + Flyway + Testcontainers + PG 驱动的最小组合能否启动并跑通一个迁移与一个集成测试 | 应用可本地启动；`/health` 返回 200；依赖 BOM 锁定 4.2.0；Actuator 指标端点可用（供 P4-10 使用）；时间盒到期未通过时按 R1 应对（调整 Flyway/Testcontainers 版本）并记录结论 |
-| P0-3 | 数据模型定稿与 Flyway 迁移基线 | L | Must | Todo | 先定稿字段、枚举、索引与约束并回写 `system-design.md` 第 8 章；交付 `V1__init_core.sql`（`providers`、`provider_accounts`、`credentials`（含 `secret_key_version`）、`api_clients`、`audit_logs`）、`V2__models_routes.sql`（`models`、`model_capabilities`、`model_routes`，含同一 `logical_model` 仅允许一条 `enabled = TRUE` 路线的部分唯一索引）、`V3__usage_observability.sql`（`usage_records`〔字段与 `system-design.md` §8.4 全量对齐，`logical_model`/`actual_model`/`dropped_params` 等按阶段填值的列建为可空〕、`quota_snapshots`、`model_free_plans`、`sync_jobs` 及常用查询索引） | 迁移可在空库干净执行且重复启动幂等（不修改历史迁移脚本）；`flyway_schema_history` 记录完整；`credentials.secret_key_version` 列存在；路由部分唯一索引生效；`usage_records` 字段与 §8.4 全量对齐，后续阶段只填值不建列；第 8 章数据模型清单已更新为定稿状态 |
-| P0-4 | Testcontainers PostgreSQL 测试基座 | S | Must | Todo | 共享的 `PostgreSQLContainer` 配置与 `@ServiceConnection` 用法；断网环境下 PostgreSQL 18 镜像的预拉取或本地镜像仓库加载说明 | 集成测试使用真实 PostgreSQL 18 而非 H2；`@DataJdbcTest` 可正常运行；断网环境可从本地镜像缓存或内部镜像仓库加载 PostgreSQL 18 镜像 |
-| P0-5 | 统一异常结构与 `request_id` 透传 | S | Must | Todo | `GatewayException` 体系与请求 ID 过滤器 | 任意模块抛出异常时，响应中包含 `request_id` 且不泄露内部堆栈 |
-| P0-6 | 构建门禁与测试分层 | M | Must | Todo | `mvn clean verify` 门禁脚本/Maven profile；测试分层约定（单元 / Testcontainers 集成 / WireMock 供应商契约 / 真实供应商门禁留痕）；WireMock 依赖与 stub 目录约定；Testcontainers 镜像预加载策略 | `mvn clean verify` 在无外网环境可完整执行并通过；测试分层在文档中明确，新增用例按分层落位；供应商 HTTP 调用不进入 CI，仅阶段门禁手动执行并留痕；CI 文档明确 PostgreSQL 18 镜像的预拉取、导入或本地镜像仓库加载方式 |
+| P0-2 | Spring Boot 4.2.0 + Java 21 基线配置 | S | Must | Done | `pom.xml`、`application.yml`、Profile 配置；引入 Spring Boot Actuator；**版本验证时间盒：1 个工作日**，期间只验证 Boot + WebClient + Flyway + Testcontainers + PG 驱动的最小组合能否启动并跑通一个迁移与一个集成测试 | 应用可本地启动；`/health` 返回 200；依赖 BOM 锁定 4.2.0；Actuator 指标端点可用（供 P4-10 使用）；时间盒到期未通过时按 R1 应对（调整 Flyway/Testcontainers 版本）并记录结论 |
+| P0-3 | 数据模型定稿与 Flyway 迁移基线 | L | Must | Done | 先定稿字段、枚举、索引与约束并回写 `system-design.md` 第 8 章；交付 `V1__init_core.sql`（`providers`、`provider_accounts`、`credentials`（含 `secret_key_version`）、`api_clients`、`audit_logs`）、`V2__models_routes.sql`（`models`、`model_capabilities`、`model_routes`，含同一 `logical_model` 仅允许一条 `enabled = TRUE` 路线的部分唯一索引）、`V3__usage_observability.sql`（`usage_records`〔字段与 `system-design.md` §8.4 全量对齐，`logical_model`/`actual_model`/`dropped_params` 等按阶段填值的列建为可空〕、`quota_snapshots`、`model_free_plans`、`sync_jobs` 及常用查询索引） | 迁移可在空库干净执行且重复启动幂等（不修改历史迁移脚本）；`flyway_schema_history` 记录完整；`credentials.secret_key_version` 列存在；路由部分唯一索引生效；`usage_records` 字段与 §8.4 全量对齐，后续阶段只填值不建列；第 8 章数据模型清单已更新为定稿状态 |
+| P0-4 | Testcontainers PostgreSQL 测试基座 | S | Must | Done | 共享的 `PostgreSQLContainer` 配置与 `@ServiceConnection` 用法；断网环境下 PostgreSQL 18 镜像的预拉取或本地镜像仓库加载说明 | 集成测试使用真实 PostgreSQL 18 而非 H2；`@DataJdbcTest` 可正常运行；断网环境可从本地镜像缓存或内部镜像仓库加载 PostgreSQL 18 镜像 |
+| P0-5 | 统一异常结构与 `request_id` 透传 | S | Must | Done | `GatewayException` 体系与请求 ID 过滤器 | 任意模块抛出异常时，响应中包含 `request_id` 且不泄露内部堆栈 |
+| P0-6 | 构建门禁与测试分层 | M | Must | Done | `mvn clean verify` 门禁脚本/Maven profile；测试分层约定（单元 / Testcontainers 集成 / WireMock 供应商契约 / 真实供应商门禁留痕）；WireMock 依赖与 stub 目录约定；Testcontainers 镜像预加载策略 | `mvn clean verify` 在无外网环境可完整执行并通过；测试分层在文档中明确，新增用例按分层落位；供应商 HTTP 调用不进入 CI，仅阶段门禁手动执行并留痕；CI 文档明确 PostgreSQL 18 镜像的预拉取、导入或本地镜像仓库加载方式 |
 
 **P0 退出条件**：任意新模块可通过继承测试基座编写持久化集成测试；全部 12 张核心表（含 `api_clients`、`model_capabilities`、`model_free_plans`、`audit_logs`）与 `system-design.md` 第 8 章一致；`credentials` 表包含 `secret_key_version` 列；数据模型字段/枚举/索引/约束已完成定稿；`mvn clean verify` 门禁可用且测试分层约定明确（P0-6）。
 
