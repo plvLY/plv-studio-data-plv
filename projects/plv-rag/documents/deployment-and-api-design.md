@@ -6,6 +6,10 @@ changes:
     note: 建立部署与接口设计文档，整理 Docker 部署、环境配置及多入口接口设计方向。
   - date: 2026-12-09
     note: 整合 S1-01 至 S1-06 已确认的部署与接口决策，补齐环境变量、网络、持久化、REST、MCP、SSE、认证和接口验收规范。
+  - date: 2026-12-19
+    note: 同步交付修复后的接口契约，补充质量评估 REST 入口、引用原文与流式引用语义，以及按操作隔离的幂等键规则。
+  - date: 2026-12-25
+    note: 同步 Web 控制台升级所依赖的全量索引重建、质量评估、任务跟踪与检索实验室接口能力。
 ---
 
 # PLV RAG 系统部署与接口设计
@@ -559,8 +563,10 @@ SSE 流式响应不使用上述普通 JSON 包装结构。
 | GET | `/api/v1/documents` | 文档分页查询 | 同步 |
 | GET | `/api/v1/documents/{id}` | 查询文档详情 | 同步 |
 | GET | `/api/v1/documents/{id}/versions` | 查询文档版本 | 同步 |
+| POST | `/api/v1/documents/{id}` | 上传新版本并触发处理 | 异步 |
 | POST | `/api/v1/documents/{id}/reindex` | 重新索引文档 | 异步 |
 | DELETE | `/api/v1/documents/{id}` | 删除文档 | 异步 |
+| POST | `/api/v1/index/rebuild` | 全量重建索引代际 | 异步 |
 
 上传接口采用 `multipart/form-data`。
 
@@ -570,7 +576,7 @@ SSE 流式响应不使用上述普通 JSON 包装结构。
 - `title`：可选，文档标题。
 - `metadata`：可选，文档元数据。
 
-上传成功返回 HTTP 202，包含 `documentId` 和 `taskId`。
+上传成功返回 HTTP 202，包含 `documentId` 和 `taskId`。文档更新与全量索引重建同样通过异步任务受理，返回 `taskId`，由任务中心或任务查询接口跟踪执行状态。
 
 删除操作返回 HTTP 202 和任务 ID，不要求等待全部文件和索引资源清理完成。
 
@@ -598,6 +604,19 @@ SSE 流式响应不使用上述普通 JSON 包装结构。
 任务进度字段可以根据实际处理情况返回。
 
 如果无法可靠统计进度，应返回 `null`，不能生成虚假的进度百分比。
+
+#### 质量评估（F-13 / D-4 运行时入口）
+
+| 方法 | 路径 | 用途 | 处理方式 |
+|---|---|---|---|
+| GET | `/api/v1/evaluation/datasets` | 查询评估数据集概览 | 同步 |
+| POST | `/api/v1/evaluation/datasets/seed` | 导入内置种子评估数据集（幂等） | 同步 |
+| POST | `/api/v1/evaluation/datasets` | 导入自定义评估样本（幂等） | 同步 |
+| POST | `/api/v1/evaluation/runs` | 触发质量评估 | 异步（返回 202 与 taskId） |
+| GET | `/api/v1/evaluation/runs/{taskId}` | 查询评估结果 | 同步 |
+| GET | `/api/v1/evaluation/runs` | 查询评估历史结果（可按 datasetName 过滤） | 同步 |
+
+评估执行复用异步任务机制（任务类型 `EVALUATION_RUN`），结果尚未产出时查询返回 `RUNNING` 视图。
 
 #### 系统接口
 
@@ -668,6 +687,8 @@ RAG 响应至少包含：
 
 引用必须来自真实检索结果，不能直接信任模型生成的引用 ID。
 
+引用 `content` 取自真实 Chunk，经敏感信息脱敏并做长度控制（超限截断，F-03）；`includeCitations=false` 时 `citations` 为空数组（同步与流式一致）。
+
 ### 9.8 SSE 流式问答
 
 独立接口：
@@ -696,7 +717,7 @@ RAG 响应至少包含：
 1. 开始处理时发送 `message_start`。
 2. 检索结束后发送 `retrieval_complete`。
 3. 模型生成过程中通过 `content_delta` 返回增量内容。
-4. 引用通过 `citation` 事件返回。
+4. 引用通过 `citation` 事件返回；`includeCitations=false` 时 `citations` 为空数组（与同步问答一致，事件序列不变）。
 5. 正常完成时发送 `message_complete`。
 6. 发生异常时发送 `error` 后关闭流。
 7. 完成事件发出后不得继续发送内容事件。
@@ -741,6 +762,7 @@ HTTP 状态码与业务错误码结合使用。
 对以下可能重复提交的操作支持 `Idempotency-Key`：
 
 - 文档上传。
+- 文档更新。
 - 文档重新索引。
 - 任务重试。
 
@@ -751,6 +773,8 @@ HTTP 状态码与业务错误码结合使用。
 3. 有效期内相同幂等键重复提交，返回原有结果。
 4. 不重复创建任务或重复执行相同操作。
 5. 幂等键与请求内容不匹配时返回明确冲突错误。
+6. 幂等键按操作类型隔离：唯一约束为 `(operation, idempotency_key)`，同一幂等键用于不同接口互不影响。
+7. 幂等重放返回首次请求保存的业务结果（如文档更新返回首次请求的版本号与任务 ID），不因后续操作改变。
 
 请求限制：
 

@@ -1,6 +1,6 @@
 ---
 stage: development
-summary: 基于需求分析和方案设计文档，整理 PLV RAG 项目的开发任务计划。PLV DevFlow 尚处于需求阶段，未开发，故本计划聚焦 PLV RAG 自身独立运行能力，REST API 与 MCP 仅作为预留集成接口，不包含与 DevFlow 的实质集成任务。
+summary: 基于需求分析和方案设计文档整理 PLV RAG 项目的开发任务计划。S0～M4 共 50 项任务已全部完成，REST API 与 MCP 已实现；PLV DevFlow 尚未开发，本计划不包含与 DevFlow 的实质集成任务。
 progressSource: true
 progressPhases:
   - id: S0
@@ -45,6 +45,12 @@ changes:
       完成 M4-02 质量指标优化（四项机制，五轮评估迭代）：①引用粒度收紧——引用 = 回答 [n] 实际标注片段（CitationBuilder.filterByAnswerMarks 同步+流式，无标注降级 Top-5）+ 标注精简 Prompt，引用数 90→31、逐条准确率 16.7%→38.7%（样本级 70.6%）；②拒答机制修复——SearchHit 新增 vectorScore（向量路余弦相似度透传，阈值语义 0.008/RRF→0.35/余弦），LLM 层拒答 Prompt 强化 + 评估口径扩展（refused = 系统级 或 LLM 层 isLlmRefusalText，与 5.3 双层拒答对齐），拒答正确率 0%→100%（实测余弦相似度对"主题相关但事实不存在"无区分力：无依据样本 0.518~0.730 与正常样本 Top-1 0.569~0.733 完全重叠，LLM 层是主要拒答路径）；③frontmatter 剥离——MarkdownDocumentParser 剥离文档开头 YAML（无标题路径根切片与任何问题高度相似实测 0.8443，为检索噪音源），行号补偿保持可追溯，Recall@5 77.8%→83.3%；④召回池 vectorTopK/keywordTopK 20→30（Recall 不变，验证瓶颈在融合排序不在召回深度）；评估产线增强：EvaluationSampleDetail.retrievalScores（Top-5 逐条 rrfScore/vectorScore/path 诊断明细）；测试：RagServiceTest 4 新用例（标注过滤/降级/越界/纯关键词放行）、HybridSearchServiceTest vectorScore 断言、MarkdownDocumentParserTest 2 新用例（frontmatter 剥离+行号补偿、正文分隔线不受影响）、EvaluationRunServiceTest LLM 层拒答识别用例，全量回归通过；产出 doc/evaluation-m4-02-report.md：达标项 拒答 100% ✅、P95 183ms ✅、解析 100% ✅、一致性 100% ✅，未达标项 Recall@5 83.3%（差 1 样本）❌、引用准确率逐条 38.7%/样本级 70.6% ❌——剩余 gap 全部归因检索融合排序（3 个未命中样本预期章节均在语料但排不进 Top-5，语义相近章节竞争），M4-03 前置建议：rerank 重排序 / 标题加权 / 引用口径逐条 vs 样本级决策。
       完成 M4-03 调用观测与成本统计：新增统计端点 GET /api/v1/usage/stats（Bearer 认证），参数 start/end（ISO-8601，缺省 end=now、start=end-7 天，语义 [start,end)，范围上限 366 天，反转/越界 400 INVALID_REQUEST）与 groupBy（TOTAL 缺省/CALL_TYPE/MODEL/DAY，非法值 400）；ModelUsageRecordRepository 新增 4 个 native 聚合查询（接口投影 ModelUsageStatsRow，count(*) filter (where success) 区分成败、SUM(coalesce(cost_estimate,0)) 归零——0=单价未配置不可估算语义、round(avg(duration_ms)) 平均耗时，按日 to_char('YYYY-MM-DD') 升序）；响应 = summary 汇总 + groups 分组行（TOTAL 时 groups 为空数组）；契约同步 openapi.yaml（usage tag、/usage/stats 路径、UsageGroupBy/UsageStatsSummary/UsageStatsGroup/UsageStatsResponse 4 Schema，Redocly 通过）；前端新增「用量统计」页（快捷 1/7/30 天 + 分组下拉 + 汇总卡片 + 分组明细表，调用类型中文显示名、成本 0 显示「未配置单价」、进入自动加载、切换范围/分组自动重查）+ 路由 + 菜单 + api/types 分层；测试 12 用例（Service 单测 7：默认范围用闭区间断言规避 Instant.now() 时钟刻度 flake、范围反转拒绝、超 366 天拒绝、TOTAL 空分组、null 缺省 TOTAL、CALL_TYPE 映射、DAY 升序；API 集成 5：聚合/按日/默认范围/400×2——ModelUsageRecord @CreationTimestamp 会覆盖手动 created_at，造数改用 JdbcTemplate 原生 INSERT），全量回归（排除 3 个存量环境失败类）356 用例通过；8081 实例 + 5174 前端代理实测：7 场景（默认/三分组 200、反转与非法 groupBy 400、无 Token 401）全部符合预期，连接测试造数后四种分组聚合数字一致（分组求和=汇总），进程级注入单价（LLM 2/8、Embedding 0.5 每百万）后成本估算非零（0.000118+0.0000025=0.0001205，单价未配置时按设计记 NULL 不写 0 冒充），浏览器实测页面自动加载与切换分组自动刷新。
       完成 M4-04 独立运行验证：独立性四层核查——pom 依赖仅 Spring Boot/Spring AI/PostgreSQL/Flyway/PDFBox/CommonMark/springdoc 无任何工作流或 Agent Runtime 依赖，backend+frontend 源码 DevFlow/AgentRuntime 零引用（唯一命中为评估语料 JSON 测试问题文本），application.yml 外部依赖仅 PostgreSQL+LLM+Embedding 三类，MCP 工具直连 Application Services 不经 HTTP loopback；E2E 验证 37 场景（25+12 两阶段，8081 验证实例 + Docker PostgreSQL 17.12 + dashscope deepseek-v4.1-flash-1017 + siliconflow bge-m3）与 5 个前端页面浏览器走查全部符合预期——文档管理（上传→DOCUMENT_IMPORT COMPLETED→详情版本→重建索引→删除 404）、检索（vector vectorScore 0.7508、hybrid 命中标识、上下文 hitCount=4）、问答（同步引用 citationId + SSE 事件序列 message_start→retrieval_complete→content_delta×14→citation→message_complete）、模型配置（视图密钥脱敏 + 真实连接测试 3009ms）、认证 401 双码、MCP initialize/tools/list/三工具 isError=false、限流 429+Retry-After（model 维度 120/60s 实测第 112 请求触发）、用量统计 CALL_TYPE 分组；全新空库自举证据（Flyway 10 迁移自举、启动 22.7s 无外部工作流连接、任务启动恢复自动执行 INDEX_REBUILD 建立活动代际）；两个首轮失败均非产品缺陷（验证脚本 PowerShell $args 保留变量致 MCP arguments 序列化为数组，修正后通过；空库重建索引触发 M3-03 无活动代际确定性守卫并给出运维指引，全量重建后正路径通过）；AC-15/AC-16 达成，M4 阶段全部完成，产出 doc/verification-m4-04-report.md。
+  - date: 2026-12-19
+    note: |-
+      完成全项目代码审查与两轮缺陷修复：第一轮 F-01~F-25 覆盖交付可用性、索引闭环、检索与引用质量、REST/MCP 契约、健壮性、前端补全及工程文档；第二轮 R-01~R-24 进一步修复数据一致性、索引并发、接口边界、部署与引用编号问题。最终 Recall@5 100%、引用准确率 100%、检索 P95 246ms、拒答准确率 100%、解析成功率 100%、回答一致性 100%，后端全量回归 435 用例 0 失败，前端生产构建通过，MVP 版本交付。
+  - date: 2026-12-25
+    note: |-
+      完成交付后 Web 控制台体验升级：新增检索实验室、质量评估与任务中心，知识库接入全量索引重建；智能问答支持多会话持久化、Markdown 渲染与引用溯源，全局任务抽屉支持跨页面跟踪、失败重试和等待取消，并补充深色模式、服务健康常驻与用量趋势展示。本次为交付后的功能增强，不改变 S0～M4 已完成状态与 100% 开发进度；前端类型检查与生产构建通过。
 ---
 
 # PLV RAG 开发任务计划
@@ -66,9 +72,9 @@ changes:
 
 ### 1.3 项目现状说明
 
-- **PLV RAG**：需求分析与方案设计已完成，当前进入开发阶段。
+- **PLV RAG**：S0、M1、M2、M3、M4 全部开发任务已完成并通过验收；2026-12-19 完成两轮全项目缺陷修复并交付 MVP，2026-12-25 完成交付后的 Web 控制台体验升级。
 - **PLV DevFlow**：尚处于需求阶段，未开发，不作为本计划的集成目标。
-- 本计划聚焦 PLV RAG 自身的独立运行能力，REST API 与 MCP 接口仅作为预留集成能力，待 DevFlow 后续明确集成协议时再对接。
+- 本计划聚焦 PLV RAG 自身的独立运行能力，REST API 与 MCP 接口已实现，待 DevFlow 后续明确集成协议时再对接。
 
 ### 1.4 执行原则
 
