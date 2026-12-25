@@ -3,17 +3,32 @@ stage: design
 summary: 定义 PLV AI Gateway 核心模块、统一调用、模型路由、供应商适配、数据模型、安全机制、异常处理及可观测性方案。
 changes:
   - date: 2026-12-13
-    note: 建立系统详细设计，整合核心模块、API、数据模型、模型调用及资源管理方案。
+    note: |-
+      建立系统详细设计，整合核心模块、API、数据模型、模型调用及资源管理方案。
   - date: 2026-12-14
-    note: 定稿 Adapter 接口边界；补充参数适配、Embedding 维度、路由约束、凭证字段、Free Plan 枚举、消失模型处理、Usage 字段、Key 哈希算法、重试语义、API 版本策略、限流、前端托管、测试隔离、术语表、单一事实来源、失败模式、可观测性、迁移回滚；同步决策状态表。
+    note: |-
+      定稿 Adapter 接口边界；补充参数适配、Embedding 维度、路由约束、凭证字段、Free Plan 枚举、消失模型处理、Usage 字段、Key 哈希算法、重试语义、API 版本策略、限流、前端托管、测试隔离、术语表、单一事实来源、失败模式、可观测性、迁移回滚；同步决策状态表。
   - date: 2026-12-16
-    note: 可行性评审修订：补充 API Client 与审计模块/接口/表；密钥轮换改为密钥环配置；明确管理端认证；新增自适应扩展端口（目录发现、额度查询）与 PROVIDER_QUOTA_EXHAUSTED；补充 SSE 流内错误/注释行/慢消费处理；修正 PostgreSQL 不可用失败模式；补充 usage.retry_count、ESTIMATED 估算说明、数据保留清理与备份验收。
+    note: |-
+      可行性评审修订：补充 API Client 与审计模块/接口/表；密钥轮换改为密钥环配置；明确管理端认证；新增自适应扩展端口（目录发现、额度查询）与 PROVIDER_QUOTA_EXHAUSTED；补充 SSE 流内错误/注释行/慢消费处理；修正 PostgreSQL 不可用失败模式；补充 usage.retry_count、ESTIMATED 估算说明、数据保留清理与备份验收。
   - date: 2026-12-17
-    note: 免费额度与资源策略：补充 Embedding 批量输入与向量维度校验；明确免费层供应商的隐私边界；同步备选供应商池与真实调用预算门禁（见 development-plan.md §4.10）。
-  - date: 2026-12-17
-    note: 执行评审修订：管理端令牌口径统一为仅内存保存，不写入 localStorage/sessionStorage 或其他持久/会话存储。
+    note: |-
+      免费额度与资源策略：补充 Embedding 批量输入与向量维度校验；明确免费层供应商的隐私边界；同步备选供应商池与真实调用预算门禁（见 development-plan.md §4.10）。
+      执行评审修订：管理端令牌口径统一为仅内存保存，不写入 localStorage/sessionStorage 或其他持久/会话存储。
   - date: 2026-12-18
-    note: 完成 P0-3 数据模型定稿：第 8 章补充 V1–V3 迁移的字段、枚举、索引与约束清单，明确历史迁移不可修改。
+    note: |-
+      完成 P0-3 数据模型定稿：第 8 章补充 V1–V3 迁移的字段、枚举、索引与约束清单，明确历史迁移不可修改。
+  - date: 2026-12-21
+    note: |-
+      完成 P1-5 管理端认证基线：§10.3 明确频控落地口径（按客户端 IP 滑动窗口、非 GET 管理操作、阈值配置化、429 + Retry-After）；§11.1 新增 `ADMIN_RATE_LIMITED` 错误码。
+  - date: 2026-12-22
+    note: |-
+      完成 P1-6 密钥轮换 Runbook：§10.2 第 6 条补充 Runbook 路径（`runbooks/credential-key-rotation.md`）与一次性回填机制（`GATEWAY_ENCRYPTION_BACKFILL`，单事务、幂等、失败快速中止）。
+      完成 P1-7 API Client 与访问凭证管理：§10.1 补充落地口径（REVOKED 为终态、`last_used_at` 异步节流更新、scopes MVP 仅存储展示不做端点级执行、`/v1` 无业务端点时统一 400 与未认证 401 的区分）。
+      完成 P1-8 审计日志：审计写入与业务同事务（`ADMIN`/`SYSTEM` 主体、MVP 仅记成功操作、`request_id` 随请求透传）；`GET /api/admin/audit-logs` 支持 action/target/时间窗口过滤与 limit/offset 分页（最终分页契约以 P1-10 冻结为准）。
+  - date: 2026-12-23
+    note: |-
+      完成 P1-9 凭证连接验证：`POST /api/admin/credentials/{id}/verify` 采用两级探测（GET /models → chat/completions → embeddings 回退），应对模型列表公开类网关（NVIDIA NIM 实测）；401/403 标记 `INVALID`（脱敏 reason），验证通过自动恢复 `ENABLED` 并更新 `last_verified_at`；URL 拼接为 P2 Adapter `joinUrl` 的简化版。
 ---
 # PLV AI Gateway 系统详细设计
 
@@ -1119,7 +1134,11 @@ Credential 主要属性：
 
 **`token_source` 口径**：`OFFICIAL` 表示 Token 数来自供应商响应；`ESTIMATED` 表示供应商未返回时由 Gateway 估算（MVP 采用可配置的近似规则，如按输入/输出字符数或本地 tokenizer 估算，并在实现说明中记录规则版本），仅用于内部观察，不得展示为官方用量；无法估算或供应商明确不提供时保持 `UNKNOWN`，不得将未知记为 0。
 
+**估算规则版本（实现说明，2026-12-25）**：当前估算规则版本为 `v1`，适用范围为 Chat 与 Embedding 全部调用，规则内容为"不估算"——供应商未返回 usage 时一律记为 `UNKNOWN`，`ESTIMATED` 枚举保留给后续版本；未来启用估算时必须同步更新版本号、适用范围与算法说明，避免把估算值当作官方用量。
+
 **Usage 写入方式**：在向调用方返回响应（流式为流收敛）后由有界线程池/有界队列异步写入；队列满或写入失败时记录错误日志并递增 `usage_write_failed` 指标，不改变已返回给调用方的响应，不伪造成功记录；应用优雅停机时需尽力 flush 队列。
+
+**无法关联资源的失败**：路由或凭证解析失败（如 `ROUTE_UNAVAILABLE`、`CREDENTIAL_INVALID`）时没有可用的 `provider_id`/`account_id`/`credential_id`，而 `usage_records` 这三列为 NOT NULL 外键，因此不为这类失败伪造 Usage 记录；其可观测性由统一错误响应与结构化日志（含 `request_id`、`error_code`）承担。进入供应商调用阶段后的失败（含能力不支持的提前拒绝）均需写入记录。
 
 流式调用需要记录最终状态，不能仅因为连接中断就丢弃已有调用记录。
 
@@ -1154,7 +1173,7 @@ Credential 主要属性：
 | POST | `/api/admin/playground/chat` | 管理界面 Chat 测试 |
 | POST | `/api/admin/playground/embeddings` | 管理界面 Embedding 测试 |
 
-接口路径是初步契约，具体请求字段、分页、筛选和响应格式在实现前统一定义。
+接口路径是初步契约，字段级定义（请求/响应 DTO、分页与筛选参数、统一错误响应体）已由 P1-10 冻结于 `api/openapi.yaml`（OpenAPI 3.1.0，覆盖本节全部管理端路径与 `/v1`、`/health`），后续只允许兼容性新增，破坏性变更升级 `/v2`。
 
 **管理端认证（已确认）**：管理 API 使用 `X-Admin-Token` 请求头，值来自环境变量 `GATEWAY_ADMIN_SECRET`，服务端使用常量时间比较；模型调用 API 使用 `Authorization: Bearer plvgw_...`（`api_clients` 凭证，按哈希验证），两套认证相互隔离。凭证新增/修改/禁用、API Client 创建/吊销等敏感管理操作执行简单的内存频控并写入 `audit_logs`。
 
@@ -1207,7 +1226,7 @@ API Client 主要属性：
 - Key 格式：`plvgw_` 前缀 + 32 字节密码学安全随机值的 Base64URL 编码。
 - 存储：SHA-256 哈希（Key 本身为高熵随机串，不需要 bcrypt/argon2 等慢哈希，也不加盐；验证时对请求 Key 做 SHA-256 后与库中哈希做**常数时间比较**）。可另存 Key 前缀/末四位用于管理界面识别，不得存储完整明文。
 - API Key 只在创建时完整展示一次，数据库仅保存安全验证所需的哈希值。
-- 调用方（API Client）的创建、启用/停用/吊销由管理 API `/api/admin/api-clients` 负责，敏感操作写入审计日志。
+- 调用方（API Client）的创建、启用/停用/吊销由管理 API `/api/admin/api-clients` 负责，敏感操作写入审计日志。P1-7 落地口径：状态机为 `ENABLED ↔ DISABLED` 手动流转、`POST /{id}/revoke` 置 `REVOKED`（幂等）；`REVOKED` 为终态，不可再修改；`last_used_at` 在 `/v1` 认证成功后异步更新并按客户端 60 秒节流；`scopes` MVP 仅存储与展示，不做端点级权限执行；`/v1/**` 在 P2 业务端点交付前，有效 Key 的请求按统一异常结构返回 400（与未认证 401 区分）。
 
 ### 10.2 供应商凭证安全
 
@@ -1222,14 +1241,14 @@ API Client 主要属性：
 3. 不在日志中记录明文 Key。
 4. 不通过普通管理 API 返回明文 Key。
 5. 加密数据保留 nonce 和 `secret_key_version`；`credentials.secret_key_version` 字段在 P0 迁移中预留。
-6. 主密钥轮换按 P1-6 的 Runbook 执行：在密钥环中追加新版本并切换 `ACTIVE_KEY_VERSION` → 重启实例加载新配置（**MVP 允许短暂重启，不要求零重启轮换**）→ 对旧版本密文惰性重加密或一次性回填 → 确认无旧版本密文后从密钥环移除旧版本并重启。MVP 不要求自动化轮换。
+6. 主密钥轮换按 P1-6 的 Runbook（`runbooks/credential-key-rotation.md`）执行：在密钥环中追加新版本并切换 `ACTIVE_KEY_VERSION` → 重启实例加载新配置（**MVP 允许短暂重启，不要求零重启轮换**）→ 对旧版本密文惰性重加密或一次性回填（`GATEWAY_ENCRYPTION_BACKFILL=true` 启动时执行，单事务、幂等、失败快速中止）→ 确认无旧版本密文后从密钥环移除旧版本并重启。MVP 不要求自动化轮换。
 7. `ProviderConfig` 或等效配置对象的 `toString()` 必须对密钥相关字段脱敏，防止异常堆栈和调试日志泄露。
 
 ### 10.3 管理端安全
 
 - 管理端与模型调用端使用不同的认证机制：管理端使用 `X-Admin-Token` 请求头（值来自环境变量 `GATEWAY_ADMIN_SECRET`，服务端常量时间比较）；模型调用端使用 `Authorization: Bearer plvgw_...`（按 `api_clients` 哈希验证）。
 - 管理接口不对外暴露无认证访问；管理前端登录后仅在内存保存管理员令牌，不写入 localStorage/sessionStorage 或其他持久/会话存储；页面刷新后重新输入令牌。
-- 凭证新增、修改、禁用及 API Client 创建/吊销等敏感操作需要权限校验，并执行简单的内存频控（防滥用）。
+- 凭证新增、修改、禁用及 API Client 创建/吊销等敏感操作需要权限校验，并执行简单的内存频控（防滥用）。P1-5 落地口径：对管理端全部非幂等操作（非 `GET`）按客户端 IP 滑动窗口限流，阈值经 `GATEWAY_ADMIN_RATE_LIMIT_*` 配置，超频返回 429 与 `ADMIN_RATE_LIMITED`（附 `Retry-After`）；进程内有界存储，多实例部署时频控按实例独立生效（R10，预留扩展）。
 - 管理操作写入 `audit_logs` 审计记录（时间、操作主体、动作、目标 ID、结果摘要）；审计日志不得包含 API Key 明文、完整 Authorization 头或完整请求体。
 - 生产环境通过 HTTPS 访问。
 - 限制敏感信息在前端、日志和错误响应中的暴露。
@@ -1269,6 +1288,9 @@ Usage 主要保存：
 | PROVIDER_TIMEOUT | 供应商请求超时 |
 | PROVIDER_ERROR | 供应商其他错误 |
 | REQUEST_INVALID | 请求参数无效 |
+| RESOURCE_NOT_FOUND | 管理资源不存在 |
+| RESOURCE_CONFLICT | 管理资源唯一约束冲突或存在依赖 |
+| ADMIN_RATE_LIMITED | 管理端敏感操作超频（附 `Retry-After`） |
 | INTERNAL_ERROR | Gateway 内部异常 |
 
 ### 11.2 异常转换
@@ -1337,6 +1359,12 @@ Usage 主要保存：
     - Usage 写入失败次数。
 - 日志中不出现 API Key、完整 Authorization 请求头、完整 Prompt/响应。
 - MVP 不强制接入 Prometheus，但指标命名与暴露方式为后续接入预留兼容性。
+
+**实现落点（P4-10，详见 `verification/P4-10-observability.md`）**：
+
+- 结构化日志：`RequestObservabilityFilter` 在每个请求结束时输出 `request_completed`（上述 7 个字段 + `endpoint`）；`ChatCompletionService` / `EmbeddingService` / `SseStreamBridge` / `ModelDiscoveryService` 终态日志携带同组字段；`RequestTraceFilter` 负责生成 `request_id` 并在请求结束时清理 MDC。
+- 指标命名（Micrometer dotted name，兼容后续 Prometheus 导出）：`gateway.requests`（tags `endpoint`、`status`）、`gateway.errors`（tag `error_code`）、`gateway.upstream.latency`（tags `provider`、`capability`）及 `gateway.upstream.latency.p50/p95/p99`（最近 1024 样本，毫秒）、`gateway.sync.jobs`（tag `status`）、`gateway.sync.success.rate`、`gateway.sync.last.execution.seconds`、`gateway.sync.last.success.seconds`、既有 `usage_write_failed`。
+- 日志脱敏：Logback `%maskedMsg`（`SensitiveDataMessageConverter`）对 Authorization / X-Admin-Token / Bearer / `plvgw_` / `sk-` / `api_key` 字段做掩码；网关不记录 Prompt/响应体。
 
 ## 12. 部署设计
 
